@@ -21,3 +21,11 @@ portguard-devid/
 *.csr
 *.p12
 *.cer
+*.p8
+*.pem
+*.mobileprovision
+*.provisionprofile
+*.keychain
+*.keychain-db
+.env
+.env.*
