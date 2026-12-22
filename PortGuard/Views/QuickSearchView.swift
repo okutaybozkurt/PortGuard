@@ -51,7 +51,7 @@ public struct QuickSearchView: View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").foregroundColor(AppleTheme.secondaryLabel)
-                TextField("Port, süreç adı veya PID ara…".localized(language: language), text: $model.query)
+                TextField("Port, proje, süreç veya PID ara…".localized(language: language), text: $model.query)
                     .textFieldStyle(.plain)
                     .font(.system(size: 20))
                     .focused($focused)
@@ -116,7 +116,7 @@ public struct QuickSearchView: View {
                 .font(.system(size: 14, weight: .bold, design: .monospaced))
                 .foregroundColor(.blue)
                 .frame(width: 56, alignment: .leading)
-            Text(p.processName).font(.system(size: 13, weight: .semibold))
+            Text(p.displayName).font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.middle)
             Text(verbatim: "PID \(p.pid)").font(.system(size: 11)).foregroundColor(AppleTheme.secondaryLabel)
             Spacer()
             if confirming {

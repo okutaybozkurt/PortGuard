@@ -207,7 +207,7 @@ final class AppLanguageTests: XCTestCase {
 
 // MARK: - Engine
 
-private final class FakeService: ProcessFetchingProtocol, ProcessKillingProtocol {
+private final class FakeService: ProcessFetchingProtocol, ProcessKillingProtocol, ProcessForceKillingProtocol {
     private let lock = NSLock()
     private var _killed: [Int] = []
     private var _fetches = 0
@@ -220,6 +220,16 @@ private final class FakeService: ProcessFetchingProtocol, ProcessKillingProtocol
     var reusedPIDs: Set<Int> = []
     var occupied: [Int: PortOccupant]? = [:]
     var onKill: (() -> Void)?
+    var startTimes: [Int: UInt64] = [:]
+    private var _forced: [Int] = []
+    var forced: [Int] { lock.withLock { _forced } }
+
+    func startTime(pid: Int) -> UInt64? { startTimes[pid] }
+    func forceKillProcess(pid: Int) -> Bool {
+        lock.withLock { _forced.append(pid) }
+        stubbornPIDs.remove(pid)
+        return true
+    }
 
     func fetchActivePorts(showOnlyDev: Bool, customDevKeywords: [String]) -> [PortProcess] {
         lock.withLock { _fetches += 1 }
@@ -270,7 +280,9 @@ final class EngineTests: XCTestCase {
         let done = expectation(description: "stop")
         var result: PortMonitorEngine.StopResult?
         engine.stopProcesses(list, maxWait: 0.3) { result = $0; done.fulfill() }
+        XCTAssertEqual(engine.stoppingPIDs, Set(list.filter(\.isKillable).map(\.pid)))
         wait(for: [done], timeout: 5)
+        XCTAssertTrue(engine.stoppingPIDs.isEmpty)
         return result
     }
 
@@ -288,6 +300,63 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(result?.failed.map(\.pid), [4, 2])
         XCTAssertEqual(result?.stillRunning.map(\.pid), [3])
         XCTAssertEqual(service.killed, [1, 2, 3])
+    }
+
+    private func force(_ engine: PortMonitorEngine, _ stopped: PortMonitorEngine.StopResult) -> PortMonitorEngine.StopResult? {
+        let done = expectation(description: "force")
+        var result: PortMonitorEngine.StopResult?
+        engine.forceStop(stopped, maxWait: 0.3) { result = $0; done.fulfill() }
+        wait(for: [done], timeout: 5)
+        return result
+    }
+
+    func testSecondStopRequestForSameProcessIsIgnored() {
+        service.stubbornPIDs = [3]
+        let engine = makeEngine()
+        let done = expectation(description: "both")
+        done.expectedFulfillmentCount = 2
+        engine.stopProcesses([proc(3, port: 3000)], maxWait: 0.3) { XCTAssertEqual($0.stillRunning.count, 1); done.fulfill() }
+        engine.stopProcesses([proc(3, port: 3000)], maxWait: 0.3) { XCTAssertTrue($0.isSuccess); done.fulfill() }
+        wait(for: [done], timeout: 5)
+        XCTAssertEqual(service.killed, [3])
+        XCTAssertTrue(engine.stoppingPIDs.isEmpty)
+    }
+
+    func testForceStopOnlyTargetsProcessesThatIgnoredTheRequest() throws {
+        service.stubbornPIDs = [3]
+        service.startTimes = [1: 100, 3: 300]
+        let engine = makeEngine()
+        let stopped = try XCTUnwrap(stop(engine, [proc(1, port: 1000), proc(3, port: 3000)]))
+        XCTAssertEqual(service.forced, [], "Zorla kapatma kendiliğinden yapılmamalı")
+        XCTAssertEqual(force(engine, stopped)?.isSuccess, true)
+        XCTAssertEqual(service.forced, [3])
+    }
+
+    func testForceStopRefusesReusedOrUnverifiablePID() throws {
+        let engine = makeEngine()
+        for later: UInt64? in [999, nil] {
+            service.stubbornPIDs = [3]
+            service.startTimes = [3: 300]
+            let stopped = try XCTUnwrap(stop(engine, [proc(3, port: 3000)]))
+            service.startTimes[3] = later
+            XCTAssertEqual(force(engine, stopped)?.changed.map(\.pid), [3])
+        }
+        XCTAssertEqual(service.forced, [])
+    }
+
+    func testKillRuleNeverForces() {
+        service.stubbornPIDs = [3]
+        service.startTimes = [3: 300]
+        let engine = makeEngine()
+        let saved = UserDefaults.standard.object(forKey: "portguard.policyRules")
+        defer { UserDefaults.standard.set(saved, forKey: "portguard.policyRules") }
+        engine.policyRules = [PolicyRule(threshold: 400, action: .kill)]
+        engine.evaluateRules(processes: [proc(3, port: 3000)])
+        let settled = expectation(description: "settled")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5.5) { settled.fulfill() }
+        wait(for: [settled], timeout: 8)
+        XCTAssertEqual(service.killed, [3])
+        XCTAssertEqual(service.forced, [])
     }
 
     func testReusedPIDIsNeverSignalled() {

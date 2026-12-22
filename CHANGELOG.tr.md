@@ -4,6 +4,27 @@
 
 Bu projedeki tüm önemli değişiklikler bu dosyada belgelenir.
 
+## [1.1.0] - 2026-12-22
+
+### Added
+- **Proje adı:** Her süreç, çalıştığı projeyi gösteriyor: `node · my-shop` veya monorepoda `node · my-shop/web`. Proje adıyla arama yapılabiliyor. Ad, çalışma klasörünün yolundan bulunur; proje dosyaları okunmaz.
+- **Yapay zekâ oturumları:** Port açan Claude Code, Codex ve Gemini süreçleri varsayılan olarak projesiyle birlikte gösteriliyor: `claude · my-shop`.
+- **Zorla Kapat:** Süreç normal durdurma isteğine uymazsa ayrı bir onayla zorla kapatılabiliyor. Hiçbir zaman varsayılan düğme değildir ve otomatik kurallar bunu kullanmaz.
+- **Güncelleme bildirimi:** İzin verirsen PortGuard günde en fazla bir kez GitHub'a bakar; yeni sürüm çıkınca sürüm notunu gösteren küçük bir rozet belirir.
+- **Girişte Başlat:** Varsayılan olarak kapalı. PortGuard pencere açmadan menü çubuğunda başlar.
+
+### Changed
+- **Daha düzenli arayüz:** Menü çubuğu listesinde proje adı öne çıkıyor ve bilgiler tek satıra sığıyor; CPU ve RAM sütunları hizalı; kartlar aynı yükseklikte; durdur düğmesi yalnızca üzerine gelince kırmızı oluyor.
+- Süreç durdurulurken ilerleme göstergesi çıkıyor.
+- Durduramayacağın servisler (ör. sistemdeki MySQL) uzun süre açık diye kırmızı gösterilmiyor.
+
+### Fixed
+- `nginx` ve `php-fpm` gibi kendi başlığını yazan süreçler okunur adla görünüyor.
+- "Proje Tara" düğmesinin simgesi görünmüyordu.
+- "Durdur ve Yeniden Başlat", `dükkan` gibi Türkçe karakterli klasörlerde de çalışıyor.
+- "Dock Üzerinde Göster" ayarı uygulama yeniden açılınca da geçerli.
+- Ayarlar gerçek derleme numarasını gösteriyor.
+
 ## [1.0.5] - 2026-12-22
 
 ### Fixed

@@ -1,3 +1,4 @@
+import ServiceManagement
 import SwiftUI
 
 public struct SettingsView: View {
@@ -11,6 +12,7 @@ public struct SettingsView: View {
 
     private var lang: String { engine.appLanguage }
     @AppStorage(QuickSearchPanelController.enabledDefaultsKey) private var quickSearchEnabled: Bool = true
+    @ObservedObject private var loginItem = LoginItemManager.shared
     @ObservedObject private var quickSearch = QuickSearchPanelController.shared
 
     public var body: some View {
@@ -96,6 +98,31 @@ public struct SettingsView: View {
                                 }
                             }
                             .toggleStyle(.checkbox)
+
+                            Toggle(isOn: Binding(get: { loginItem.isEnabled }, set: { loginItem.setEnabled($0) })) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Girişte Başlat".localized(language: lang))
+                                        .font(.system(size: 13, weight: .medium))
+                                        .foregroundColor(AppleTheme.label)
+                                    Text("Mac açılınca PortGuard menü çubuğunda hazır olur; pencere açılmaz.".localized(language: lang))
+                                        .font(.system(size: 11))
+                                        .foregroundColor(AppleTheme.secondaryLabel)
+                                    if let error = loginItem.lastError {
+                                        Text(error)
+                                            .font(.system(size: 11))
+                                            .foregroundColor(.red)
+                                    }
+                                }
+                            }
+                            .toggleStyle(.checkbox)
+                            .onAppear { loginItem.refresh() }
+
+                            if loginItem.status == .requiresApproval {
+                                Button("Sistem Ayarları'nda izin ver".localized(language: lang)) {
+                                    SMAppService.openSystemSettingsLoginItems()
+                                }
+                                .controlSize(.small)
+                            }
 
                             Toggle(isOn: $engine.filterDevOnly) {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -269,7 +296,7 @@ public struct SettingsView: View {
                                     .font(.system(size: 12))
                                     .foregroundColor(AppleTheme.secondaryLabel)
                                 Spacer()
-                                Text("\(updater.currentVersion) (Build 2)")
+                                Text("\(updater.currentVersion) (Build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "—"))")
                                     .font(.system(size: 12, weight: .medium, design: .monospaced))
                                     .foregroundColor(AppleTheme.label)
                             }
@@ -287,6 +314,23 @@ public struct SettingsView: View {
                             Divider()
                                 .background(AppleTheme.separator)
                                 .padding(.vertical, 4)
+
+                            Toggle(isOn: Binding(
+                                get: { updater.automaticChecks == true },
+                                set: { enabled in
+                                    updater.setAutomaticChecks(enabled)
+                                    updater.checkAutomaticallyIfNeeded()
+                                }
+                            )) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Yeni sürüm çıkınca haber ver".localized(language: lang))
+                                        .font(.system(size: 12, weight: .medium))
+                                    Text("Günde en fazla bir kez GitHub'a bakılır. Kullanım verisi gönderilmez.".localized(language: lang))
+                                        .font(.system(size: 11))
+                                        .foregroundColor(AppleTheme.secondaryLabel)
+                                }
+                            }
+                            .toggleStyle(.switch)
 
                             HStack {
                                 Button(action: {

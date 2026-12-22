@@ -8,13 +8,16 @@ public final class ProcessManager: ProcessServiceProtocol {
     private let establishedParser: LsofEstablishedParser
     private let dockerService: DockerService
     private let netstatParser = NetstatListenParser()
+    private let workingDirectory: (Int) -> String?
 
     public init(
         commandExecutor: CommandExecutorProtocol = ShellCommandExecutor(),
         parser: LsofOutputParsingProtocol = LsofOutputParser(),
         establishedParser: LsofEstablishedParser = LsofEstablishedParser(),
-        dockerService: DockerService = DockerService.shared
+        dockerService: DockerService = DockerService.shared,
+        workingDirectory: @escaping (Int) -> String? = SystemProcess.workingDirectory
     ) {
+        self.workingDirectory = workingDirectory
         self.commandExecutor = commandExecutor
         self.parser = parser
         self.establishedParser = establishedParser
@@ -41,7 +44,7 @@ public final class ProcessManager: ProcessServiceProtocol {
             excluding: own, metrics: pidMetricsMap, commands: pidCommandMap,
             filter: filter, showOnlyDev: showOnlyDev
         )
-        return enrichWithDocker((own + foreign).sorted { $0.port < $1.port })
+        return enrichWithDocker((addProjectNames(own) + foreign).sorted { $0.port < $1.port })
     }
 
     /// Başka kullanıcıların (ör. `_mysql`, root) dinlediği portlar. Görünürler ama yetki olmadığından durdurulamazlar.
@@ -109,18 +112,18 @@ public final class ProcessManager: ProcessServiceProtocol {
 
         return processes.map { proc in
             guard let container = portMap[proc.port] else { return proc }
-            return PortProcess(
-                pid: proc.pid,
-                processName: proc.processName,
-                user: proc.user,
-                port: proc.port,
-                memoryMB: proc.memoryMB,
-                cpuPercent: proc.cpuPercent,
-                uptimeSeconds: proc.uptimeSeconds,
-                isDevProcess: proc.isDevProcess,
-                isKillable: proc.isKillable,
-                dockerContainerName: container.name
-            )
+            var enriched = proc
+            enriched.dockerContainerName = container.name
+            return enriched
+        }
+    }
+
+    private func addProjectNames(_ processes: [PortProcess]) -> [PortProcess] {
+        let resolver = ProjectNameResolver()
+        return processes.map { proc in
+            var named = proc
+            named.projectName = workingDirectory(proc.pid).flatMap(resolver.name)
+            return named
         }
     }
 
@@ -134,11 +137,18 @@ public final class ProcessManager: ProcessServiceProtocol {
         return commandExecutor.runStatus(executable: "/bin/kill", arguments: ["-15", "\(pid)"]) == 0
     }
 
+    public func forceKillProcess(pid: Int) -> Bool {
+        guard pid > 1 else { return false }
+        return commandExecutor.runStatus(executable: "/bin/kill", arguments: ["-9", "\(pid)"]) == 0
+    }
+
+    public func startTime(pid: Int) -> UInt64? { SystemProcess.startTime(pid: pid) }
+
     public func isSameProcess(_ process: PortProcess) -> Bool {
         let command = commandExecutor.runCommand(
             executable: "/bin/ps", arguments: ["-p", "\(process.pid)", "-o", "comm="]
         ).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard command.split(separator: "/").last.map(String.init) == process.processName else { return false }
+        guard Self.processName(fromCommand: command) == process.processName else { return false }
 
         let listeners = commandExecutor.runCommand(
             executable: "/usr/sbin/lsof",
@@ -190,10 +200,18 @@ public final class ProcessManager: ProcessServiceProtocol {
             let parts = line.split(separator: " ", omittingEmptySubsequences: true).map { String($0) }
             guard parts.count >= 2, let pid = Int(parts[0]) else { continue }
             let fullPath = parts[1...].joined(separator: " ")
-            let lastComponent = fullPath.split(separator: "/").last.map(String.init) ?? fullPath
-            map[pid] = lastComponent
+            map[pid] = Self.processName(fromCommand: fullPath)
         }
         return map
+    }
+
+    /// "/opt/homebrew/bin/node" → "node". Kendi başlığını yazan süreçlerde yol değil başlık gelir:
+    /// "nginx: master process nginx -p /srv/app" → "nginx".
+    static func processName(fromCommand command: String) -> String {
+        if !command.hasPrefix("/"), let title = command.range(of: ": ") {
+            return String(command[..<title.lowerBound])
+        }
+        return command.split(separator: "/").last.map(String.init) ?? command
     }
 
     private func fetchPidUserMap() -> [Int: String] {

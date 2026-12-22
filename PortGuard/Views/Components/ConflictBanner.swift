@@ -31,21 +31,21 @@ public struct ConflictBanner: View {
             // Message
             VStack(alignment: .leading, spacing: 2) {
                 if let proc = conflictProcess {
-                    Text("Port \(port) " + "Port Meşgul".localized(language: language))
+                    Text("Port \(port) " + "dolu".localized(language: language))
                         .font(.system(size: 13, weight: .bold))
                         .foregroundColor(.red)
-                    Text("\(proc.processName) (PID \(proc.pid)) " + "bu portu kullanıyor".localized(language: language) + " — \(proc.formattedMemory) RAM")
+                    Text("\(proc.displayName) (PID \(proc.pid)) " + "bu portu kullanıyor".localized(language: language) + " — \(proc.formattedMemory) RAM")
                         .font(.system(size: 11))
                         .foregroundColor(AppleTheme.secondaryLabel)
                 } else if case .occupied(let owner) = status {
-                    Text("Port \(port) " + "Port Meşgul".localized(language: language))
+                    Text("Port \(port) " + "dolu".localized(language: language))
                         .font(.system(size: 13, weight: .bold))
                         .foregroundColor(.red)
                     Text(owner.summary(language: language))
                         .font(.system(size: 11))
                         .foregroundColor(AppleTheme.secondaryLabel)
                 } else {
-                    Text("Port \(port) " + "Port Müsait ✓".localized(language: language))
+                    Text("Port \(port) " + "boş ✓".localized(language: language))
                         .font(.system(size: 13, weight: .bold))
                         .foregroundColor(.green)
                     Text("Bu port şu an herhangi bir süreç tarafından kullanılmıyor.".localized(language: language))

@@ -38,7 +38,6 @@
 "Geliştirici Servisleri" = "Geliştirici Servisleri";
 "Tüm Sistem Portları" = "Tüm Sistem Portları";
 "Toplam RAM Kullanımı" = "Toplam RAM Kullanımı";
-"Aktif süreçlerin toplam bellek tüketimi" = "Aktif süreçlerin toplam bellek tüketimi";
 "En Yüksek Tüketim" = "En Yüksek Tüketim";
 "Süreç Yok" = "Süreç Yok";
 "Aktif Süreç Yok" = "Aktif Süreç Yok";
@@ -54,8 +53,6 @@
 "Karanlık Tema (Dark)" = "Karanlık Tema (Dark)";
 
 /* ── Arama & Listeler ── */
-"Port (3000), Süreç (node, python) veya PID..." = "Port (3000), Süreç (node, python) veya PID...";
-"Port veya süreç adı ara..." = "Port veya süreç adı ara...";
 "Süreç, IP veya port ara…" = "Süreç, IP veya port ara…";
 "Çalışan Dev Portu veya Eşleşen Süreç Bulunmadı" = "Çalışan Dev Portu veya Eşleşen Süreç Bulunmadı";
 "Aktif Dev Portu Bulunmadı" = "Aktif Dev Portu Bulunmadı";
@@ -134,9 +131,7 @@
 "Bu, birden fazla port/container'a hizmet eden paylaşılan bir sistem süreci — sonlandırılamaz." = "Bu, birden fazla port/container'a hizmet eden paylaşılan bir sistem süreci — sonlandırılamaz.";
 
 /* ── Özellik 4: Çakışma Tahmincisi (Conflict Predictor) ── */
-"Port Meşgul" = "Port Meşgul";
 "bu portu kullanıyor" = "bu portu kullanıyor";
-"Port Müsait ✓" = "Port Müsait ✓";
 "Bu port şu an herhangi bir süreç tarafından kullanılmıyor." = "Bu port şu an herhangi bir süreç tarafından kullanılmıyor.";
 
 /* ── Özellik 5: Proje Tarayıcı (Project Scanner) ── */
@@ -239,7 +234,6 @@
 "Hızlı Arama" = "Hızlı Arama";
 "Hızlı arama kısayolu (⌥⌘P)" = "Hızlı arama kısayolu (⌥⌘P)";
 "Her yerden port veya süreç arayıp durdurmak için palet açar." = "Her yerden port veya süreç arayıp durdurmak için palet açar.";
-"Port, süreç adı veya PID ara…" = "Port, süreç adı veya PID ara…";
 "boş ✓" = "boş ✓";
 
 /* ── Guard mascot / popover refresh ── */
@@ -270,3 +264,27 @@
 "Port durumu okunamadı" = "Port durumu okunamadı";
 "Dolu (listede gizli)" = "Dolu (listede gizli)";
 "Durumu bilinmiyor" = "Durumu bilinmiyor";
+
+/* ── 1.1.0 ── */
+"hazır" = "hazır";
+"Yeni güncelleme" = "Yeni güncelleme";
+"Sürüm notu eklenmemiş." = "Sürüm notu eklenmemiş.";
+"Bu sürümü atla" = "Bu sürümü atla";
+"İndir" = "İndir";
+"Yeni sürüm çıkınca haber verelim mi?" = "Yeni sürüm çıkınca haber verelim mi?";
+"Yeni sürüm çıkınca haber ver" = "Yeni sürüm çıkınca haber ver";
+"Günde en fazla bir kez GitHub'a bakılır. Kullanım verisi gönderilmez." = "Günde en fazla bir kez GitHub'a bakılır. Kullanım verisi gönderilmez.";
+"Evet" = "Evet";
+"Hayır" = "Hayır";
+"Zorla Kapat" = "Zorla Kapat";
+"Zorla kapatırsan süreç işini tamamlayamaz; kaydedilmemiş veri kaybolabilir." = "Zorla kapatırsan süreç işini tamamlayamaz; kaydedilmemiş veri kaybolabilir.";
+"Girişte Başlat" = "Girişte Başlat";
+"Mac açılınca PortGuard menü çubuğunda hazır olur; pencere açılmaz." = "Mac açılınca PortGuard menü çubuğunda hazır olur; pencere açılmaz.";
+"Sistem Ayarları'nda izin ver" = "Sistem Ayarları'nda izin ver";
+"Listedeki süreçler" = "Listedeki süreçler";
+"Tüm süreçleri göster" = "Tüm süreçleri göster";
+"Durduruluyor…" = "Durduruluyor…";
+"Port (3000), proje, süreç (node) veya PID ara…" = "Port (3000), proje, süreç (node) veya PID ara…";
+"Port, proje veya süreç ara…" = "Port, proje veya süreç ara…";
+"Port, proje, süreç veya PID ara…" = "Port, proje, süreç veya PID ara…";
+"Bu portu kullanan süreç listede gizli" = "Bu portu kullanan süreç listede gizli";

@@ -38,7 +38,10 @@ PortGuard; macOS sistem çubuğunda (MenuBar) ve ana pencerede (Dashboard) çal�
 - **Proje Port Tarayıcısı (Project Scanner):** Seçtiğiniz proje klasöründeki konfigürasyon dosyalarını (`package.json`, `.env`, `docker-compose.yml` vb.) tarayarak kullanılan portları ve olası çakışmaları tespit eder.
 - **Tek Tıkla veya Toplu Süreç Sonlandırma:** Çakışan veya fazla kaynak tüketen servisleri güvenle sonlandırır (`kill -15`). Birden fazla port seçilerek tek seferde (Batch Kill) durdurulabilir.
 - **Dinamik Dil Desteği:** Ayarlar üzerinden uygulamayı yeniden başlatmadan anında Türkçe veya İngilizce arayüze geçiş yapabilirsiniz.
-- **Otomatik Güncelleme Denetleyici:** Ayarlar sekmesinden GitHub üzerindeki yeni sürümleri otomatik kontrol eder ve anında indirme sayfasına yönlendirir.
+- **Güncelleme Bildirimi:** İsteğe bağlı. Yeni sürüm çıkınca sürüm notunu gösteren küçük bir rozet belirir.
+- **Girişte Başlat:** İsteğe bağlı. Pencere açmadan menü çubuğunda başlar.
+- **Proje Adı:** Sürecin hangi projeye ait olduğunu gösterir (`node · my-shop`); ad, çalışma klasörünün yolundan bulunur. Claude Code gibi yapay zekâ oturumları da listelenir (`claude · my-shop`).
+- **Zorla Kapat:** Yalnızca süreç normal durdurma isteğine uymazsa, ayrı bir onayla sunulur.
 - **Geliştirici Filtresi & Whitelist:** Sistem servislerini gizleyerek sadece geliştirme araçlarına (`node`, `python`, `docker`, `go`, `vite` vb.) odaklanır.
 
 ---
@@ -164,7 +167,7 @@ PortGuard, **SOLID prensipleri**, **Clean Code standartları** ve **Yazılım Ta
 
 **Yerel Çalışma, Minimal Ağ Erişimi, Sıfır Telemetri:**
 - Port/RAM/CPU izleme tamamen yerel çalışır — bilgisayarınızdaki macOS sistem komutları (`/usr/sbin/lsof`, `/bin/ps`) üzerinden gerçekleştirilir, hiçbir veri dışarı gönderilmez.
-- PortGuard'ın yaptığı **tek** ağ isteği, Ayarlar'daki "Güncellemeleri Denetle" butonuna tıklandığında GitHub'ın herkese açık Releases API'sine (`api.github.com/repos/okutaybozkurt/PortGuard/releases/latest`) atılan, en son sürümü öğrenmeye yönelik istektir. Bu istek otomatik/arka planda çalışmaz, yalnızca kullanıcı butona bastığında tetiklenir.
+- PortGuard'ın yaptığı **tek** ağ isteği, GitHub'ın herkese açık Releases API'sine (`api.github.com/repos/okutaybozkurt/PortGuard/releases/latest`) atılan, en son sürümü öğrenmeye yönelik istektir. Bu istek, Ayarlar'daki "Güncellemeleri Denetle" butonuna basınca ve **yalnızca güncelleme bildirimine izin verdiyseniz** günde en fazla bir kez yapılır. İzni Ayarlar'dan istediğiniz zaman kapatabilirsiniz.
 - Analitik, çökme raporlama veya kullanım takibi (telemetri) yoktur.
 - Proje içerisinde hiçbir API anahtarı, gizli şifre veya harici kimlik bilgisi (credentials/secrets) bulunmamaktadır.
 

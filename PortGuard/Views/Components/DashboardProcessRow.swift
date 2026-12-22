@@ -2,6 +2,7 @@ import SwiftUI
 
 public struct DashboardProcessRow: View {
     public let process: PortProcess
+    public let isStopping: Bool
     public let onKill: () -> Void
     public let detailLoader: ((@escaping (ProcessDetail?) -> Void) -> Void)?
     @Binding var isSelected: Bool
@@ -11,11 +12,12 @@ public struct DashboardProcessRow: View {
     @State private var showInfoPopover = false
     @State private var showDetailPopover = false
 
-    public init(process: PortProcess, isSelected: Binding<Bool> = .constant(false), onKill: @escaping () -> Void,
+    public init(process: PortProcess, isSelected: Binding<Bool> = .constant(false), isStopping: Bool = false, onKill: @escaping () -> Void,
                 detailLoader: ((@escaping (ProcessDetail?) -> Void) -> Void)? = nil) {
         self.detailLoader = detailLoader
         self.process = process
         self._isSelected = isSelected
+        self.isStopping = isStopping
         self.onKill = onKill
     }
 
@@ -55,6 +57,16 @@ public struct DashboardProcessRow: View {
                         .font(.system(size: 14, weight: .semibold))
                         .tracking(-0.1)
                         .foregroundColor(AppleTheme.label)
+                        .lineLimit(1)
+
+                    if let project = process.projectName {
+                        Text(verbatim: "· \(project)")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(.accentColor)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .help(project)
+                    }
 
                     if let info = ProcessInfoHelper.getInfo(for: process.processName, languageCode: appLanguage) {
                         Button(action: {
@@ -114,7 +126,7 @@ public struct DashboardProcessRow: View {
             Spacer()
 
             // Resource Metrics (CPU, RAM)
-            HStack(spacing: 20) {
+            HStack(spacing: 12) {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(process.formattedCPU)
                         .font(.system(size: 14, weight: .semibold, design: .rounded))
@@ -125,6 +137,7 @@ public struct DashboardProcessRow: View {
                         .tracking(0.4)
                         .foregroundColor(AppleTheme.secondaryLabel)
                 }
+                .frame(width: 58, alignment: .trailing)
 
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(process.formattedMemory)
@@ -136,19 +149,27 @@ public struct DashboardProcessRow: View {
                         .tracking(0.4)
                         .foregroundColor(AppleTheme.secondaryLabel)
                 }
+                .frame(width: 74, alignment: .trailing)
             }
             .padding(.trailing, 4)
 
             // Kill Button
             if process.isKillable {
-                Button(action: onKill) {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 20))
-                        .foregroundColor(.red.opacity(0.85))
+                if isStopping {
+                    ProgressView()
+                        .controlSize(.small)
+                        .frame(width: 20, height: 20)
+                        .accessibilityLabel("Durduruluyor…".localized(language: appLanguage))
+                } else {
+                    Button(action: onKill) {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 20))
+                            .foregroundColor(isHovered ? .red.opacity(0.85) : AppleTheme.tertiaryLabel)
+                    }
+                    .buttonStyle(.pressable)
+                    .help("\(process.displayName) (\(process.port)) " + "Süreci Durdur".localized(language: appLanguage))
+                    .accessibilityLabel("\(process.displayName) (\(process.port)) " + "Süreci Durdur".localized(language: appLanguage))
                 }
-                .buttonStyle(.pressable)
-                .help("\(process.processName) (\(process.port)) " + "Süreci Durdur".localized(language: appLanguage))
-                .accessibilityLabel("\(process.processName) (\(process.port)) " + "Süreci Durdur".localized(language: appLanguage))
             } else {
                 Image(systemName: "lock.circle.fill")
                     .font(.system(size: 20))

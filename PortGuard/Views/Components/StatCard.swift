@@ -23,10 +23,11 @@ public struct StatCard: View {
                 .frame(width: 22)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(title.uppercased())
-                    .font(.system(size: 10, weight: .semibold))
+                Text(title)
+                    .font(.system(size: 11, weight: .medium))
                     .foregroundColor(AppleTheme.secondaryLabel)
-                    .tracking(0.4)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
 
                 Text(value)
                     .font(.system(size: 19, weight: .bold, design: .rounded))
@@ -39,12 +40,14 @@ public struct StatCard: View {
                     .font(.system(size: 11, weight: .regular))
                     .foregroundColor(AppleTheme.secondaryLabel)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.9)
+                    .truncationMode(.middle)
+                    .help(subtitle)
             }
 
             Spacer()
         }
-        .padding(14)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
         .background(Color(NSColor.controlBackgroundColor).opacity(0.5))
         .cornerRadius(10)
         .overlay(

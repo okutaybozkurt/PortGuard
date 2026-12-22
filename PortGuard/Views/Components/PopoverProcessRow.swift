@@ -2,13 +2,15 @@ import SwiftUI
 
 public struct PopoverProcessRow: View {
     public let process: PortProcess
+    public let isStopping: Bool
     public let onKill: () -> Void
     @AppStorage(AppLanguage.defaultsKey) private var appLanguage: String = AppLanguage.systemDefault()
 
     @State private var isHovered = false
 
-    public init(process: PortProcess, onKill: @escaping () -> Void) {
+    public init(process: PortProcess, isStopping: Bool = false, onKill: @escaping () -> Void) {
         self.process = process
+        self.isStopping = isStopping
         self.onKill = onKill
     }
 
@@ -41,25 +43,23 @@ public struct PopoverProcessRow: View {
                             .fill(Color.green)
                             .frame(width: 5, height: 5)
                     }
-                    Text(process.processName)
-                        .font(.system(size: 12, weight: .medium))
+                    // Proje adı varsa başlık odur; süreç adı alt satıra iner.
+                    Text(process.projectName ?? process.processName)
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(AppleTheme.label)
                         .lineLimit(1)
+                        .truncationMode(.middle)
                 }
 
-                HStack(spacing: 6) {
-                    Text(verbatim: "PID \(process.pid)")
-                        .font(.system(size: 10))
-                        .foregroundColor(AppleTheme.secondaryLabel)
-                    Text("• \(process.formattedUptime(language: appLanguage))")
-                        .font(.system(size: 10, weight: process.isLongRunning ? .bold : .regular))
+                (Text(process.projectName == nil ? "" : "\(process.processName) · ")
+                    + Text(process.formattedUptime(language: appLanguage))
                         .foregroundColor(process.isLongRunning ? .red : AppleTheme.secondaryLabel)
-                    if process.cpuPercent > 0.1 {
-                        Text("• \(process.formattedCPU) CPU")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundColor(.purple)
-                    }
-                }
+                    + Text(process.cpuPercent > 0.1 ? " · \(process.formattedCPU) CPU" : ""))
+                    .font(.system(size: 10))
+                    .monospacedDigit()
+                    .foregroundColor(AppleTheme.secondaryLabel)
+                    .lineLimit(1)
+                    .help("\(process.displayName) · PID \(process.pid)")
 
                 // RAM bar (green -> orange -> red, full at 1 GB)
                 Capsule()
@@ -88,14 +88,21 @@ public struct PopoverProcessRow: View {
 
             // Kill Button
             if process.isKillable {
-                Button(action: onKill) {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 14))
-                        .foregroundColor(.red.opacity(0.85))
+                if isStopping {
+                    ProgressView()
+                        .controlSize(.small)
+                        .frame(width: 14, height: 14)
+                        .accessibilityLabel("Durduruluyor…".localized(language: appLanguage))
+                } else {
+                    Button(action: onKill) {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 14))
+                            .foregroundColor(isHovered ? .red.opacity(0.85) : AppleTheme.tertiaryLabel)
+                    }
+                    .buttonStyle(.pressable)
+                    .help("\(process.displayName) (\(process.port)) " + "Süreci Durdur".localized(language: appLanguage))
+                    .accessibilityLabel("\(process.displayName) (\(process.port)) " + "Süreci Durdur".localized(language: appLanguage))
                 }
-                .buttonStyle(.pressable)
-                .help("\(process.processName) (\(process.port)) " + "Süreci Durdur".localized(language: appLanguage))
-                .accessibilityLabel("\(process.processName) (\(process.port)) " + "Süreci Durdur".localized(language: appLanguage))
             } else {
                 Image(systemName: "lock.circle.fill")
                     .font(.system(size: 14))

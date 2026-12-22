@@ -7,6 +7,8 @@ public protocol ProcessFetchingProtocol {
     func isRunning(pid: Int) -> Bool
     /// PID hâlâ aynı adlı sürece ait ve aynı portu dinliyorsa true (PID yeniden kullanımına karşı).
     func isSameProcess(_ process: PortProcess) -> Bool
+    /// Sürecin başlangıç zamanı; PID'nin yeniden kullanılıp kullanılmadığını kesin olarak ayırır.
+    func startTime(pid: Int) -> UInt64?
 }
 
 public protocol ProcessKillingProtocol {
@@ -14,4 +16,9 @@ public protocol ProcessKillingProtocol {
     func killProcess(pid: Int) -> Bool
 }
 
-public typealias ProcessServiceProtocol = ProcessFetchingProtocol & ProcessKillingProtocol
+public protocol ProcessForceKillingProtocol {
+    /// SIGKILL gönderir. Yalnızca SIGTERM sonuç vermediğinde ve kullanıcı ayrıca onayladığında çağrılmalı.
+    func forceKillProcess(pid: Int) -> Bool
+}
+
+public typealias ProcessServiceProtocol = ProcessFetchingProtocol & ProcessKillingProtocol & ProcessForceKillingProtocol

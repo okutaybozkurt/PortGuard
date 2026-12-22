@@ -4,6 +4,7 @@ public struct MainDashboardView: View {
     @ObservedObject var engine: PortMonitorEngine
     @State private var conflictDetail: ProcessDetail? = nil
     @State private var showingSettings = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var searchFocused: Bool
     @State private var showingProjectScan = false
     @State private var showingRuleEditor = false
@@ -51,6 +52,8 @@ public struct MainDashboardView: View {
                 Spacer()
 
                 HStack(spacing: 8) {
+                    UpdateBadge(updater: .shared, language: lang)
+
                     if !selectedProcesses.isEmpty && selectedTab == .ports {
                         Button(action: { engine.requestKillSelected(selectedProcesses, language: lang) { selectedProcesses.removeAll() } }) {
                             Label("\("Seçilenleri Durdur".localized(language: lang)) (\(selectedProcesses.count))", systemImage: "xmark.bin.fill")
@@ -63,7 +66,7 @@ public struct MainDashboardView: View {
 
                     // Özellik 5: Project Scan
                     Button(action: { showingProjectScan = true }) {
-                        Label("Proje Tara".localized(language: lang), systemImage: "folder.badge.magnifyingglass")
+                        Label("Proje Tara".localized(language: lang), systemImage: "folder")
                             .font(.system(size: 12, weight: .medium))
                     }
                     .buttonStyle(.bordered)
@@ -108,6 +111,9 @@ public struct MainDashboardView: View {
 
             Divider().background(AppleTheme.separator)
 
+            UpdateConsentBanner(updater: .shared, language: lang)
+                .padding(.top, 12)
+
             // Statistics Grid Cards
             HStack(spacing: 16) {
                 StatCard(
@@ -123,7 +129,7 @@ public struct MainDashboardView: View {
                 StatCard(
                     title: "Toplam RAM Kullanımı".localized(language: lang),
                     value: engine.formattedTotalMemory,
-                    subtitle: "Aktif süreçlerin toplam bellek tüketimi".localized(language: lang),
+                    subtitle: "Listedeki süreçler".localized(language: lang),
                     iconName: "memorychip",
                     iconColor: Color.orange
                 )
@@ -132,7 +138,7 @@ public struct MainDashboardView: View {
                     title: "En Yüksek Tüketim".localized(language: lang),
                     value: engine.highestMemoryProcess?.formattedMemory ?? "0 MB",
                     subtitle: engine.highestMemoryProcess != nil
-                        ? "\(engine.highestMemoryProcess!.processName) (:\(engine.highestMemoryProcess!.port))"
+                        ? "\(engine.highestMemoryProcess!.projectName ?? engine.highestMemoryProcess!.processName) (:\(engine.highestMemoryProcess!.port))"
                         : "Süreç Yok".localized(language: lang),
                     iconName: "flame.fill",
                     iconColor: Color.red
@@ -250,6 +256,7 @@ public struct MainDashboardView: View {
         .frame(minWidth: 800, minHeight: 560)
         .background(.regularMaterial)
         .preferredColorScheme(engine.selectedTheme.colorScheme)
+        .onAppear { UpdateManager.shared.checkAutomaticallyIfNeeded() }
         .onReceive(NotificationCenter.default.publisher(for: .pgFocusSearch)) { _ in
             selectedTab = .ports
             DispatchQueue.main.async { searchFocused = true }
@@ -276,7 +283,7 @@ public struct MainDashboardView: View {
                 Image(systemName: "magnifyingglass")
                     .foregroundColor(AppleTheme.secondaryLabel)
                     .font(.system(size: 12))
-                TextField("Port (3000), Süreç (node, python) veya PID...".localized(language: lang), text: $engine.searchText)
+                TextField("Port (3000), proje, süreç (node) veya PID ara…".localized(language: lang), text: $engine.searchText)
                     .textFieldStyle(.plain)
                     .font(.system(size: 12))
                     .focused($searchFocused)
@@ -303,7 +310,7 @@ public struct MainDashboardView: View {
             }
             .pickerStyle(.menu)
             .font(.system(size: 12))
-            .frame(width: 210)
+            .frame(width: 250)
 
             Toggle("Sadece Dev".localized(language: lang), isOn: $engine.filterDevOnly)
                 .toggleStyle(.switch)
@@ -317,9 +324,18 @@ public struct MainDashboardView: View {
     private var portsTabContent: some View {
         if engine.filteredProcesses.isEmpty && engine.ghostPinnedPorts.isEmpty {
             VStack(spacing: 14) {
-                Text("Çalışan Dev Portu veya Eşleşen Süreç Bulunmadı".localized(language: lang))
+                Image(systemName: engine.searchText.isEmpty ? "checkmark.shield" : "magnifyingglass")
+                    .font(.system(size: 34, weight: .light))
+                    .foregroundColor(AppleTheme.tertiaryLabel)
+                Text((engine.searchedPortStatus.map { $0.status != .free } == true
+                      ? "Bu portu kullanan süreç listede gizli"
+                      : "Çalışan Dev Portu veya Eşleşen Süreç Bulunmadı").localized(language: lang))
                     .font(.system(size: 14, weight: .medium))
                     .foregroundColor(AppleTheme.secondaryLabel)
+                if engine.filterDevOnly {
+                    Button("Tüm süreçleri göster".localized(language: lang)) { engine.filterDevOnly = false }
+                        .controlSize(.small)
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
@@ -341,7 +357,8 @@ public struct MainDashboardView: View {
                             }
                         )
 
-                        DashboardProcessRow(process: process, isSelected: isSelectedBinding, onKill: {
+                        DashboardProcessRow(process: process, isSelected: isSelectedBinding,
+                                            isStopping: engine.stoppingPIDs.contains(process.pid), onKill: {
                             engine.requestKill(process, language: lang) { selectedProcesses.remove(process.id) }
                         }, detailLoader: { completion in
                             engine.fetchDetail(for: process, completion: completion)
@@ -367,6 +384,7 @@ public struct MainDashboardView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 14)
+                .animation(reduceMotion ? nil : .appleSpring, value: engine.filteredProcesses.map(\.id))
             }
         }
     }
