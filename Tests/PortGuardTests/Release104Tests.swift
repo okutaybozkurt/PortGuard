@@ -172,10 +172,10 @@ final class LaunchInjectionTests: XCTestCase {
     }
 
     func testParseProcArgs() {
+        // Tek ifadede toplanan dizi birleştirmeleri CI derleyicisinde tip denetimi zaman aşımına uğruyordu.
+        let text = "/usr/bin/node\0\0\0node\0a b;c\0$(x)\0ENV=1\0"
         var buf: [UInt8] = [3, 0, 0, 0]
-        buf += Array("/usr/bin/node".utf8) + [0, 0, 0]
-        buf += Array("node".utf8) + [0] + Array("a b;c".utf8) + [0] + Array("$(x)".utf8) + [0]
-        buf += Array("ENV=1".utf8) + [0]
+        buf.append(contentsOf: Array(text.utf8))
         XCTAssertEqual(ProcessDetailParser().parseProcArgs(buf), ["node", "a b;c", "$(x)"])
         XCTAssertNil(ProcessDetailParser().parseProcArgs([1, 0, 0, 0]))
     }
@@ -198,11 +198,19 @@ final class QuickSearchLogicTests: XCTestCase {
         XCTAssertEqual(QuickSearchLogic.filter(procs, query: "3000").map(\.pid), [10, 3000])
     }
 
-    func testFreePort() {
-        XCTAssertEqual(QuickSearchLogic.freePort(for: "9000", in: procs), 9000)
-        XCTAssertNil(QuickSearchLogic.freePort(for: "3000", in: procs))
-        XCTAssertNil(QuickSearchLogic.freePort(for: "node", in: procs))
-        XCTAssertNil(QuickSearchLogic.freePort(for: "99999", in: procs))
+    func testPortStatus() {
+        let mysql = PortOccupant(pid: 550, processName: "mysqld")
+        func status(_ port: Int, _ occupied: [Int: PortOccupant]?) -> QuickSearchLogic.PortStatus? {
+            QuickSearchLogic.status(of: port, in: procs, occupied: occupied)
+        }
+        XCTAssertEqual(status(9000, [:]), .free)
+        XCTAssertEqual(status(3306, [3306: mysql]), .occupied(mysql))
+        XCTAssertEqual(status(3000, [:]), .occupied(PortOccupant(pid: 10, processName: "node")))
+        XCTAssertNil(status(9000, nil), "Okunamayan port listesi 'boş' sayılmamalı")
+
+        XCTAssertEqual(QuickSearchLogic.port(from: " 3000 "), 3000)
+        XCTAssertNil(QuickSearchLogic.port(from: "node"))
+        XCTAssertNil(QuickSearchLogic.port(from: "99999"))
     }
 
     func testSelectionByIdFallsBackToFirst() {

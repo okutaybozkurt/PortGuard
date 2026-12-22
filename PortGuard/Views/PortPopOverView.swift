@@ -11,10 +11,6 @@ public struct PortPopOverView: View {
 
     private var lang: String { engine.appLanguage }
 
-    private var totalCPU: Double {
-        engine.activeProcesses.reduce(0.0) { $0 + $1.cpuPercent }
-    }
-
     public var body: some View {
         VStack(spacing: 0) {
             // Header Bar
@@ -68,7 +64,7 @@ public struct PortPopOverView: View {
                                 label: "Toplam RAM".localized(language: lang),
                                 tint: AppleTheme.accentOrange)
                 PopoverStatCard(icon: "cpu",
-                                value: String(format: "%.1f%%", totalCPU),
+                                value: String(format: "%.1f%%", engine.totalCPUPercent),
                                 label: "Toplam CPU".localized(language: lang),
                                 tint: AppleTheme.accentPurple)
             }

@@ -10,16 +10,19 @@ public final class HistoryStore {
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
 
-    private lazy var historyDirectory: URL = {
-        let base = fileManager.homeDirectoryForCurrentUser
-            .appendingPathComponent(".portguard/history", isDirectory: true)
-        try? fileManager.createDirectory(at: base, withIntermediateDirectories: true)
-        return base
+    private let historyDirectory: URL
+    private let dayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
     }()
 
-    public init() {
+    public init(directory: URL? = nil) {
+        historyDirectory = directory ?? FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent(".portguard/history", isDirectory: true)
+        try? FileManager.default.createDirectory(at: historyDirectory, withIntermediateDirectories: true)
         encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting     = [.prettyPrinted, .sortedKeys]
         decoder.dateDecodingStrategy = .iso8601
     }
 
@@ -28,7 +31,17 @@ public final class HistoryStore {
     /// Append a new snapshot to today's history file.
     public func append(snapshot: PortSnapshot) {
         let url = fileURL(for: Date())
-        var snapshots = load(from: url)
+        var snapshots: [PortSnapshot] = []
+        if fileManager.fileExists(atPath: url.path) {
+            // Okunamayan dosyanın üzerine yazma; bozuksa kenara ayırıp yeni dosyayla devam et.
+            guard let data = try? Data(contentsOf: url) else { return }
+            if let existing = try? decoder.decode([PortSnapshot].self, from: data) {
+                snapshots = existing
+            } else {
+                let backup = url.appendingPathExtension("corrupt-\(Int(Date().timeIntervalSince1970))")
+                guard (try? fileManager.moveItem(at: url, to: backup)) != nil else { return }
+            }
+        }
         snapshots.append(snapshot)
 
         // Cap to 2000 entries per day (~1 per 43 seconds with 5s interval) to avoid bloat
@@ -57,30 +70,24 @@ public final class HistoryStore {
         return result
     }
 
-    /// Delete history older than `days` days to reclaim disk space.
-    public func purgeOlderThan(days: Int) {
+    /// Son `days` günün (bugün dahil) dışındaki günlük dosyaları siler. Yalnızca `YYYY-MM-DD.json` adlı dosyalara dokunur.
+    public func purge(keepingDays days: Int, now: Date = Date()) {
         let calendar = Calendar.current
-        guard let cutoff = calendar.date(byAdding: .day, value: -days, to: Date()) else { return }
+        guard days > 0, let cutoff = calendar.date(byAdding: .day, value: -(days - 1), to: calendar.startOfDay(for: now)) else { return }
+        let files = (try? fileManager.contentsOfDirectory(at: historyDirectory, includingPropertiesForKeys: [.isRegularFileKey])) ?? []
 
-        let files = (try? fileManager.contentsOfDirectory(
-            at: historyDirectory,
-            includingPropertiesForKeys: [.creationDateKey]
-        )) ?? []
-
-        for file in files {
-            if let created = try? file.resourceValues(forKeys: [.creationDateKey]).creationDate,
-               created < cutoff {
-                try? fileManager.removeItem(at: file)
-            }
+        for file in files where file.pathExtension == "json" {
+            guard (try? file.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else { continue }
+            let name = file.deletingPathExtension().lastPathComponent
+            guard let day = dayFormatter.date(from: name), dayFormatter.string(from: day) == name, day < cutoff else { continue }
+            try? fileManager.removeItem(at: file)
         }
     }
 
     // MARK: - Private helpers
 
     private func fileURL(for date: Date) -> URL {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        let filename = formatter.string(from: date) + ".json"
+        let filename = dayFormatter.string(from: date) + ".json"
         return historyDirectory.appendingPathComponent(filename)
     }
 

@@ -119,7 +119,7 @@ public struct RuleEditorView: View {
                         .font(.system(size: 12, weight: .bold))
                         .foregroundColor(.red)
                     ForEach(engine.activeViolations) { violation in
-                        Text("• \(violation.description)")
+                        Text("• \(violation.description(language: lang))")
                             .font(.system(size: 11))
                             .foregroundColor(AppleTheme.secondaryLabel)
                     }
@@ -247,7 +247,7 @@ private struct RuleRow: View {
 
             // Rule description
             VStack(alignment: .leading, spacing: 2) {
-                Text(rule.summary)
+                Text(rule.summary(language: language))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(rule.isEnabled ? AppleTheme.label : AppleTheme.secondaryLabel)
                     .lineLimit(2)
@@ -354,7 +354,7 @@ private struct RuleFormView: View {
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 80)
                             .multilineTextAlignment(.trailing)
-                        Text(conditionType.unit)
+                        Text(conditionType.unit(language: lang))
                             .foregroundColor(AppleTheme.secondaryLabel)
                             .frame(width: 30)
                     }
@@ -378,7 +378,7 @@ private struct RuleFormView: View {
                         action: action,
                         isEnabled: isEnabled
                     )
-                    Text(preview.summary)
+                    Text(preview.summary(language: lang))
                         .font(.system(size: 12, design: .monospaced))
                         .foregroundColor(AppleTheme.secondaryLabel)
                 }

@@ -14,7 +14,8 @@ public final class ProjectScanner {
         let fm = FileManager.default
         guard fm.fileExists(atPath: projectURL.path) else { return nil }
 
-        // Try scanners in priority order
+        // Ad ve tür ilk eşleşenden gelir; portlar tüm kaynaklardan birleştirilir
+        // (ör. package.json + docker-compose.yml içeren projeler).
         let scanners: [(URL) -> ProjectPortInfo?] = [
             scanPackageJSON,
             scanEnvFile,
@@ -23,14 +24,17 @@ public final class ProjectScanner {
             scanPyproject,
             scanMakefile
         ]
+        let results = scanners.compactMap { $0(projectURL) }
+        guard let first = results.first else { return nil }
 
-        for scanner in scanners {
-            if let result = scanner(projectURL) {
-                return result
-            }
-        }
-
-        return nil
+        let withPorts = results.filter { !$0.expectedPorts.isEmpty }
+        return ProjectPortInfo(
+            projectURL: projectURL,
+            projectName: first.projectName,
+            projectType: first.projectType,
+            expectedPorts: Set(results.flatMap(\.expectedPorts)).sorted(),
+            sourceFile: (withPorts.isEmpty ? [first] : withPorts).map(\.sourceFile).joined(separator: ", ")
+        )
     }
 
     // MARK: - Scanners
@@ -75,19 +79,17 @@ public final class ProjectScanner {
     private func scanEnvFile(_ dir: URL) -> ProjectPortInfo? {
         // Try .env, .env.local, .env.development
         let candidates = [".env", ".env.local", ".env.development"]
-        for candidate in candidates {
-            let url = dir.appendingPathComponent(candidate)
-            if let ports = readEnvFile(url), !ports.isEmpty {
-                return ProjectPortInfo(
-                    projectURL: dir,
-                    projectName: dir.lastPathComponent,
-                    projectType: .generic,
-                    expectedPorts: ports.sorted(),
-                    sourceFile: candidate
-                )
-            }
+        let found = candidates.compactMap { name in
+            readEnvFile(dir.appendingPathComponent(name)).map { (name: name, ports: $0) }
         }
-        return nil
+        guard !found.isEmpty else { return nil }
+        return ProjectPortInfo(
+            projectURL: dir,
+            projectName: dir.lastPathComponent,
+            projectType: .generic,
+            expectedPorts: Set(found.flatMap(\.ports)).sorted(),
+            sourceFile: found.map(\.name).joined(separator: ", ")
+        )
     }
 
     private func scanDockerCompose(_ dir: URL) -> ProjectPortInfo? {

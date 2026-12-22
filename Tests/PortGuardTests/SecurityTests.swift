@@ -26,15 +26,20 @@ final class SecurityTests: XCTestCase {
         XCTAssertFalse(call.arguments.contains { $0.contains(";") || $0.contains("|") || $0.contains("&") })
     }
 
-    func testKillProcessArgumentIsDerivedFromTypedIntNotRawString() {
-        // pid is typed as Int at the call site, so there is no code path through which a
-        // string like "1; rm -rf /" could ever reach the argument array — this test documents
-        // that invariant so a future refactor to a String-based PID can't silently reopen it.
+    func testKillProcessRejectsPIDsThatTargetMoreThanOneProcess() {
+        // `kill -15 -1` kullanıcının tüm süreçlerini, `0` süreç grubunu hedefler.
         let executor = MockCommandExecutor()
         let manager = ProcessManager(commandExecutor: executor)
+        for pid in [-1, 0, 1, -500] {
+            XCTAssertFalse(manager.killProcess(pid: pid))
+        }
+        XCTAssertTrue(executor.invocations.isEmpty)
+    }
 
-        _ = manager.killProcess(pid: -1) // even a nonsensical PID stays a plain numeric string
-        XCTAssertEqual(executor.invocations.last?.arguments, ["-15", "-1"])
+    func testKillProcessReportsFailure() {
+        let executor = MockCommandExecutor()
+        executor.mockStatus = 1
+        XCTAssertFalse(ProcessManager(commandExecutor: executor).killProcess(pid: 48291))
     }
 
     func testFetchActivePortsUsesAbsolutePathsForLsofAndPs() {

@@ -22,6 +22,11 @@ cp -R PortGuard/Resources/*.lproj "$DIST_DIR/$APP_NAME/Contents/Resources/" 2>/d
 
 echo "APPL????" > "$DIST_DIR/$APP_NAME/Contents/PkgInfo"
 
+echo "🔏 Paket İmzalanıyor (ad-hoc)..."
+# Kaynaklar imzaya dahil edilmezse macOS indirilen paketi "hasarlı" sayabilir.
+codesign --force --sign "${CODESIGN_IDENTITY:--}" "$DIST_DIR/$APP_NAME"
+codesign --verify --strict "$DIST_DIR/$APP_NAME"
+
 cd "$DIST_DIR"
 echo "🤐 ZIP Arşivi Oluşturuluyor..."
 zip -r "PortGuard-macOS.zip" "$APP_NAME"

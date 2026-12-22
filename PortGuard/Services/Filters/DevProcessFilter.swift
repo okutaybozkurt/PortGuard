@@ -16,7 +16,8 @@ public final class DevProcessFilter: ProcessFilterStrategyProtocol {
     /// on macOS, Docker Desktop routes ALL container port forwarding through one shared PID, so
     /// "kill the postgres:5432 row" actually kills Docker's entire host-side networking bridge.
     private let protectedSharedProcessKeywords: Set<String>
-    private var activeKeywords: Set<String>
+    private let customKeywords: Set<String>
+    private let defaultPattern: String
 
     public init(customKeywords: [String] = []) {
         self.defaultDevKeywords = [
@@ -24,7 +25,9 @@ public final class DevProcessFilter: ProcessFilterStrategyProtocol {
             "postgres", "mysqld", "docker", "docker-proxy", "bun", "deno",
             "php", "rust", "cargo", "redis-server", "caddy", "nginx",
             "uvicorn", "gunicorn", "vite", "webpack", "next-server", "flutter",
-            "elixir", "beam.smp"
+            "elixir", "beam.smp",
+            "dartvm", "dartaotruntime", "dockerd", "mongod", "mariadbd", "memcached",
+            "minio", "ollama", "dotnet", "puma", "rails", "esbuild", "workerd"
         ]
 
         self.systemBlacklist = [
@@ -36,17 +39,17 @@ public final class DevProcessFilter: ProcessFilterStrategyProtocol {
         ]
 
         self.protectedSharedProcessKeywords = [
-            "com.docker.backend", "com.docker.vmnetd", "com.docker.supervisor"
+            "com.docker.backend", "com.docker.vmnetd", "com.docker.supervisor",
+            "com.docke"  // tam ad `ps`ten okunamazsa lsof'un 9 karaktere kısalttığı hali
         ]
 
-        var combined = defaultDevKeywords
-        for kw in customKeywords {
-            let trimmed = kw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            if !trimmed.isEmpty {
-                combined.insert(trimmed)
-            }
-        }
-        self.activeKeywords = combined
+        self.customKeywords = Set(customKeywords
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+            .filter { !$0.isEmpty })
+
+        // Kelime olarak eşleşir: "go", "Google Chrome" ile eşleşmez; "python", "python3.12" ile eşleşir.
+        let words = defaultDevKeywords.map(NSRegularExpression.escapedPattern).joined(separator: "|")
+        self.defaultPattern = "(?<![a-z0-9])(?:\(words))[0-9.]*(?![a-z0-9])"
     }
 
     public func isSystemProcess(command: String) -> Bool {
@@ -76,12 +79,8 @@ public final class DevProcessFilter: ProcessFilterStrategyProtocol {
             return false
         }
 
-        for keyword in activeKeywords {
-            if lower.contains(keyword) {
-                return true
-            }
-        }
-
-        return false
+        // Kullanıcının kendi eklediği kelimeler ismin herhangi bir yerinde aranır.
+        if customKeywords.contains(where: { lower.contains($0) }) { return true }
+        return lower.range(of: defaultPattern, options: .regularExpression) != nil
     }
 }

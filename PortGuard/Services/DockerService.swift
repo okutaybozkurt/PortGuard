@@ -12,18 +12,11 @@ public final class DockerService {
         "/usr/bin/docker"
     ]
 
-    public init(executor: CommandExecutorProtocol = ShellCommandExecutor()) {
+    public init(executor: CommandExecutorProtocol = ShellCommandExecutor(timeout: 3)) {
         self.executor = executor
     }
 
     // MARK: - Public
-
-    /// Returns true if `docker` binary is accessible and the Docker daemon is running.
-    public func isDockerAvailable() -> Bool {
-        guard let dockerPath = resolvedDockerPath() else { return false }
-        let output = executor.runCommand(executable: dockerPath, arguments: ["info", "--format", "{{.ServerVersion}}"])
-        return !output.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
 
     /// Fetches running containers via `docker ps`.
     /// Returns empty array if Docker is unavailable.

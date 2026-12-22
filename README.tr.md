@@ -32,8 +32,8 @@ PortGuard; macOS sistem çubuğunda (MenuBar) ve ana pencerede (Dashboard) çal�
 - **Süreç Detayı:** Çalışma dizini, tam komut satırı, PID/PPID ve başlangıç zamanı.
 - **Düşük Kaynak Tüketimi:** Pencere veya popover görünür değilken yenileme seyrekleşir, ağ taraması atlanır.
 - **Canlı RAM & CPU Takibi:** Süreç bazlı gerçek zamanlı RAM (MB/GB) ve CPU (%CPU) kullanımını gösterir.
-- **Ağ Aktivitesi (Network Activity):** Sistemdeki aktif TCP (ESTABLISHED) bağlantılarını, süreç bazında gerçek zamanlı gelen/giden bant genişliğiyle (KB/s, MB/s) izler.
-- **Geçmiş & Trend Takibi (History):** Günlük RAM/CPU pikleri ve aktif port sayılarını yerel JSON dosyalarında arşivler, geçmiş trendi takip etmeyi sağlar.
+- **Ağ Aktivitesi (Network Activity):** Sistemdeki aktif TCP (ESTABLISHED) bağlantılarını süreç bazında izler.
+- **Geçmiş & Trend Takibi (History):** Günlük RAM/CPU pikleri ve aktif port sayılarını son 14 gün için yerel JSON dosyalarında saklar.
 - **Otomatik Kural & Politika Motoru (Rule Engine):** Belirli RAM veya CPU sınırlarını aşan süreçler için otomatik uyarı veya sonlandırma (kill) kuralları tanımlama imkânı.
 - **Proje Port Tarayıcısı (Project Scanner):** Seçtiğiniz proje klasöründeki konfigürasyon dosyalarını (`package.json`, `.env`, `docker-compose.yml` vb.) tarayarak kullanılan portları ve olası çakışmaları tespit eder.
 - **Tek Tıkla veya Toplu Süreç Sonlandırma:** Çakışan veya fazla kaynak tüketen servisleri güvenle sonlandırır (`kill -15`). Birden fazla port seçilerek tek seferde (Batch Kill) durdurulabilir.
@@ -48,7 +48,7 @@ PortGuard; macOS sistem çubuğunda (MenuBar) ve ana pencerede (Dashboard) çal�
 | Ağ Aktivitesi (Network Activity) | Geçmiş & Trend Takibi (History) |
 | :---: | :---: |
 | ![Ağ Aktivitesi](docs/assets/network_activity.png) | ![Geçmiş](docs/assets/dashboard_history.png) |
-| *Aktif TCP bağlantıları, TCP durum açıklamaları ve canlı BPS bant genişliği.* | *Günlük RAM pikleri, ortalama CPU ve port sayısı trendleri.* |
+| *Aktif TCP bağlantıları, TCP durum açıklamaları.* | *Günlük RAM pikleri, ortalama CPU ve port sayısı trendleri.* |
 
 | Otomatik Kural Motoru (Rule Engine) | Proje Port Tarayıcısı (Project Scanner) |
 | :---: | :---: |
@@ -75,7 +75,7 @@ PortGuard'ı kullanmak için iki farklı yöntem bulunmaktadır:
 
 > **⚠️ Önemli Not (Bilinmeyen Geliştirici Uyarısı):**
 > PortGuard açık kaynaklı bağımsız bir proje olduğundan, ilk açılışta macOS güvenlik duvarı (Gatekeeper) *"PortGuard açılamıyor çünkü geliştiricisi doğrulanamıyor"* uyarısı verebilir. 
-> **Çözüm:** Uygulamalar klasöründeki PortGuard ikonuna **Sağ Tıklayıp -> Aç (Open)** diyerek veya `Sistem Ayarları -> Gizlilik ve Güvenlik` menüsünden **"Yine de Aç"** butonuna tıklayarak güvenle kullanmaya başlayabilirsiniz.
+> **Çözüm:** Uygulamayı bir kez açmayı deneyin, ardından `Sistem Ayarları -> Gizlilik ve Güvenlik` menüsünden **"Yine de Aç"** butonuna tıklayın. macOS 14 ve öncesinde uygulamaya **sağ tıklayıp Aç** da diyebilirsiniz.
 
 ---
 

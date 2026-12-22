@@ -9,7 +9,7 @@ public final class RuleEngine {
     // MARK: - Evaluation
 
     /// Evaluate all enabled rules against the current process list.
-    /// Returns one `RuleViolation` per (rule × process) pair that exceeds the threshold.
+    /// Returns one `RuleViolation` per (rule × PID) pair, even if the process listens on several ports.
     public func evaluate(
         processes: [PortProcess],
         rules: [PolicyRule]
@@ -17,7 +17,8 @@ public final class RuleEngine {
         var violations: [RuleViolation] = []
 
         for rule in rules where rule.isEnabled {
-            for process in processes {
+            var seenPIDs = Set<Int>()
+            for process in processes where seenPIDs.insert(process.pid).inserted {
                 // Pattern matching: empty pattern matches all processes
                 if !rule.processPattern.isEmpty {
                     let pattern = rule.processPattern.lowercased()

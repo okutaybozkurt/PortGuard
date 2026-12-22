@@ -256,3 +256,17 @@
 "Kısayol başka uygulama tarafından kullanılıyor" = "Kısayol başka uygulama tarafından kullanılıyor";
 
 "Ara" = "Ara";
+
+/* ── 1.0.5 ── */
+"Süreç durdurulamadı" = "Süreç durdurulamadı";
+"Durdurma isteği iletilemedi; bu süreç için yetkin olmayabilir:" = "Durdurma isteği iletilemedi; bu süreç için yetkin olmayabilir:";
+"Durdurma isteği gönderildi ama süreç hâlâ çalışıyor:" = "Durdurma isteği gönderildi ama süreç hâlâ çalışıyor:";
+"Başka bir kullanıcıya ait süreç — durdurmak için yönetici yetkisi gerekir." = "Başka bir kullanıcıya ait süreç — durdurmak için yönetici yetkisi gerekir.";
+"Sahibi okunamayan bir süreç kullanıyor" = "Sahibi okunamayan bir süreç kullanıyor";
+"dolu" = "dolu";
+"⚠️ Yüksek RAM Tüketimi Uyarısı" = "⚠️ Yüksek RAM Tüketimi Uyarısı";
+"%@ süreci %@ RAM kullanıyor. Durdurmak için PortGuard'ı açabilirsin." = "%@ süreci %@ RAM kullanıyor. Durdurmak için PortGuard'ı açabilirsin.";
+"Pinlenmiş — filtre nedeniyle listede gizli" = "Pinlenmiş — filtre nedeniyle listede gizli";
+"Port durumu okunamadı" = "Port durumu okunamadı";
+"Dolu (listede gizli)" = "Dolu (listede gizli)";
+"Durumu bilinmiyor" = "Durumu bilinmiyor";

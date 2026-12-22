@@ -4,15 +4,25 @@ import SwiftUI
 /// Visually indicates that a port is expected/watched but its process is not running.
 public struct GhostPortRow: View {
     public let port: Int
+    public let occupant: PortOccupant?
+    /// Port listesi okunamadıysa false.
+    public let isStatusKnown: Bool
     public let language: String
     public let onUnpin: () -> Void
 
     @State private var isHovered = false
 
-    public init(port: Int, language: String = "tr", onUnpin: @escaping () -> Void) {
+    public init(port: Int, occupant: PortOccupant?, isStatusKnown: Bool, language: String, onUnpin: @escaping () -> Void) {
         self.port     = port
+        self.occupant = occupant
+        self.isStatusKnown = isStatusKnown
         self.language = language
         self.onUnpin  = onUnpin
+    }
+
+    private var statusKey: String {
+        if !isStatusKnown { return "Port durumu okunamadı" }
+        return occupant == nil ? "Pinlenmiş — şu an aktif değil" : "Pinlenmiş — filtre nedeniyle listede gizli"
     }
 
     public var body: some View {
@@ -36,11 +46,11 @@ public struct GhostPortRow: View {
                     Circle()
                         .fill(Color.gray.opacity(0.4))
                         .frame(width: 6, height: 6)
-                    Text("Bekleniyor…".localized(language: language))
+                    Text(occupant?.summary(language: language) ?? "Bekleniyor…".localized(language: language))
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundColor(AppleTheme.secondaryLabel)
                 }
-                Text("Pinlenmiş — şu an aktif değil".localized(language: language))
+                Text(statusKey.localized(language: language))
                     .font(.system(size: 11))
                     .foregroundColor(AppleTheme.tertiaryLabel)
             }

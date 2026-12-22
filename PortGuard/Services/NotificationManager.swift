@@ -19,12 +19,12 @@ public final class NotificationManager: NotificationServiceProtocol {
         }
     }
 
-    public func checkAndNotifyHighMemory(processes: [PortProcess], thresholdMB: Double) {
+    public func checkAndNotifyHighMemory(processes: [PortProcess], thresholdMB: Double, language: String) {
         guard Bundle.main.bundleIdentifier != nil else { return }
 
         for process in processes where process.memoryMB >= thresholdMB {
             if !notifiedPIDs.contains(process.pid) {
-                sendHighMemoryNotification(process: process)
+                sendHighMemoryNotification(process: process, language: language)
                 notifiedPIDs.insert(process.pid)
             }
         }
@@ -34,13 +34,14 @@ public final class NotificationManager: NotificationServiceProtocol {
         notifiedPIDs = notifiedPIDs.intersection(currentPIDs)
     }
 
-    private func sendHighMemoryNotification(process: PortProcess) {
+    private func sendHighMemoryNotification(process: PortProcess, language: String) {
         guard Bundle.main.bundleIdentifier != nil else { return }
 
         let content = UNMutableNotificationContent()
-        content.title = "⚠️ Yüksek RAM Tüketimi Uyarısı"
+        content.title = "⚠️ Yüksek RAM Tüketimi Uyarısı".localized(language: language)
         content.subtitle = "\(process.processName) (Port: \(process.port))"
-        content.body = "\(process.processName) süreci \(process.formattedMemory) RAM tüketiyor! Sonlandırmak için PortGuard'ı kullanabilirsiniz."
+        content.body = String(format: "%@ süreci %@ RAM kullanıyor. Durdurmak için PortGuard'ı açabilirsin.".localized(language: language),
+                              process.processName, process.formattedMemory)
         content.sound = .default
 
         let request = UNNotificationRequest(

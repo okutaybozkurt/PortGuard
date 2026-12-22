@@ -256,3 +256,17 @@
 "Kısayol başka uygulama tarafından kullanılıyor" = "The shortcut is in use by another app";
 
 "Ara" = "Find";
+
+/* ── 1.0.5 ── */
+"Süreç durdurulamadı" = "The process could not be stopped";
+"Durdurma isteği iletilemedi; bu süreç için yetkin olmayabilir:" = "The stop request could not be delivered; you may not have permission for this process:";
+"Durdurma isteği gönderildi ama süreç hâlâ çalışıyor:" = "The stop request was sent, but the process is still running:";
+"Başka bir kullanıcıya ait süreç — durdurmak için yönetici yetkisi gerekir." = "This process belongs to another user — stopping it requires administrator rights.";
+"Sahibi okunamayan bir süreç kullanıyor" = "In use by a process whose owner could not be read";
+"dolu" = "is in use";
+"⚠️ Yüksek RAM Tüketimi Uyarısı" = "⚠️ High RAM Usage";
+"%@ süreci %@ RAM kullanıyor. Durdurmak için PortGuard'ı açabilirsin." = "%@ is using %@ of RAM. Open PortGuard to stop it.";
+"Pinlenmiş — filtre nedeniyle listede gizli" = "Pinned — hidden from the list by the filter";
+"Port durumu okunamadı" = "Port status could not be read";
+"Dolu (listede gizli)" = "In use (hidden from the list)";
+"Durumu bilinmiyor" = "Status unknown";

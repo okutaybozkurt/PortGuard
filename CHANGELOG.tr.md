@@ -4,6 +4,32 @@
 
 Bu projedeki tüm önemli değişiklikler bu dosyada belgelenir.
 
+## [1.0.5] - 2026-12-22
+
+### Fixed
+- **Dolu portlar artık "boş" gösterilmiyor.** Kontrol, sistem servislerini ve başka kullanıcıların süreçlerini de kapsıyor (ör. 3306'daki MySQL, 5000'deki AirPlay): arama, hızlı arama paleti, pinlenmiş portlar ve proje tarayıcı.
+- Süreç durdurma gerçek sonucu bildiriyor: istek iletilemezse veya süreç kapanmazsa uyarı gösteriliyor.
+- Kural bildirimleri ve aksiyonları her yenilemede değil, süreç başına bir kez çalışıyor.
+- Birden çok port dinleyen süreç RAM ve CPU toplamında bir kez sayılıyor.
+- Geliştirici filtresi tam kelime eşliyor ("Google Chrome" artık `go` ile eşleşmiyor); `ollama`, `dotnet`, `puma`, `mongod` ve benzerleri tanınıyor.
+- Proje tarayıcı `package.json` dosyasında durmuyor, `.env` dosyaları, Docker Compose ve tanıdığı diğer dosyalardaki portları da birleştiriyor.
+- İlk açılış macOS dilini izliyor; süreler, kurallar ve bildirimler çevrildi.
+- Uygulama paketi geçerli bir ad-hoc imzayla mühürleniyor.
+- Ayarlar'ı açmak artık GitHub'a istek atmıyor; güncelleme yalnızca butona basınca denetleniyor.
+
+### Security
+- Birden fazla süreci hedefleyecek PID değerleri (0, 1 ve negatifler) `kill` çağrılmadan reddediliyor.
+- Durdurmadan hemen önce PID'nin hâlâ aynı sürece ve porta ait olduğu yeniden doğrulanıyor; yeniden kullanılan bir PID yanlışlıkla durdurulmuyor.
+
+### Performance
+- Liste her yenilemede bant genişliği örneğini saniyelerce beklemiyor, yenilemeler üst üste binmiyor ve yanıt vermeyen yardımcı komutlar (ör. Docker) zaman aşımına uğruyor.
+
+### Changed
+- Geçmiş 14 gün saklanıyor (uygulamanın gösterebildiği en uzun aralık). **`~/.portguard/history` içindeki daha eski dosyalar ilk açılışta silinir.**
+
+### Removed
+- Her zaman sıfır gösteren süreç bazlı bant genişliği.
+
 ## [1.0.4] - 2026-10-23
 
 ### Added

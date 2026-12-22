@@ -3,7 +3,7 @@ import SwiftUI
 public struct PopoverProcessRow: View {
     public let process: PortProcess
     public let onKill: () -> Void
-    @AppStorage("appLanguage") private var appLanguage: String = "tr"
+    @AppStorage(AppLanguage.defaultsKey) private var appLanguage: String = AppLanguage.systemDefault()
 
     @State private var isHovered = false
 
@@ -51,7 +51,7 @@ public struct PopoverProcessRow: View {
                     Text(verbatim: "PID \(process.pid)")
                         .font(.system(size: 10))
                         .foregroundColor(AppleTheme.secondaryLabel)
-                    Text("• \(process.formattedUptime)")
+                    Text("• \(process.formattedUptime(language: appLanguage))")
                         .font(.system(size: 10, weight: process.isLongRunning ? .bold : .regular))
                         .foregroundColor(process.isLongRunning ? .red : AppleTheme.secondaryLabel)
                     if process.cpuPercent > 0.1 {
@@ -100,7 +100,7 @@ public struct PopoverProcessRow: View {
                 Image(systemName: "lock.circle.fill")
                     .font(.system(size: 14))
                     .foregroundColor(AppleTheme.secondaryLabel)
-                    .help("Paylaşılan sistem süreci — sonlandırılamaz.".localized(language: appLanguage))
+                    .help((process.isOwnedByAnotherUser ? "Başka bir kullanıcıya ait süreç — durdurmak için yönetici yetkisi gerekir." : "Paylaşılan sistem süreci — sonlandırılamaz.").localized(language: appLanguage))
             }
         }
         .padding(.horizontal, 10)

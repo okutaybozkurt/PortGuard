@@ -5,6 +5,9 @@ public final class MockCommandExecutor: CommandExecutorProtocol, @unchecked Send
     public var mockLsofOutput: String = ""
     public var mockPsOutput: String = ""
     public var mockPsCommandOutput: String = ""
+    public var mockNetstatOutput: String = ""
+    public var mockPsUserOutput: String = ""
+    public var mockStatus: Int32 = 0
 
     /// Records every invocation so tests can assert exactly what would have hit the real shell.
     public private(set) var invocations: [(executable: String, arguments: [String])] = []
@@ -18,7 +21,11 @@ public final class MockCommandExecutor: CommandExecutorProtocol, @unchecked Send
     public func runCommand(executable: String, arguments: [String]) -> String {
         invocations.append((executable, arguments))
 
-        if executable.contains("lsof") {
+        if executable.contains("netstat") {
+            return mockNetstatOutput
+        } else if arguments.contains("pid=,user=") {
+            return mockPsUserOutput
+        } else if executable.contains("lsof") {
             return mockLsofOutput
         } else if executable.contains("ps") {
             // ProcessManager makes two distinct `ps` calls: one for %cpu/rss/etime metrics,
@@ -31,5 +38,15 @@ public final class MockCommandExecutor: CommandExecutorProtocol, @unchecked Send
         } else {
             return "SUCCESS"
         }
+    }
+
+    public func runChecked(executable: String, arguments: [String]) -> String? {
+        let output = runCommand(executable: executable, arguments: arguments)
+        return mockStatus == 0 ? output : nil
+    }
+
+    public func runStatus(executable: String, arguments: [String]) -> Int32 {
+        invocations.append((executable, arguments))
+        return mockStatus
     }
 }

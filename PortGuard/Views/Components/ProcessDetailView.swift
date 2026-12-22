@@ -46,7 +46,7 @@ public struct ProcessDetailView: View {
                 HStack(spacing: 16) {
                     Text(verbatim: "PID \(d.pid)")
                     Text(verbatim: "PPID \(d.ppid)" + (d.parentName.map { " (\($0))" } ?? ""))
-                    Text("\("Çalışma süresi".localized(language: language)): \(process.formattedUptime)")
+                    Text("\("Çalışma süresi".localized(language: language)): \(process.formattedUptime(language: language))")
                 }
                 .font(.system(size: 11, design: .monospaced))
                 .foregroundColor(AppleTheme.secondaryLabel)
