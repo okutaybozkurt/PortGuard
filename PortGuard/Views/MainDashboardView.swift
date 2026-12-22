@@ -178,9 +178,10 @@ public struct MainDashboardView: View {
             .padding(.bottom, 6)
 
             // Özellik 4: Conflict Banner (only in Ports tab when search is a port number)
-            if selectedTab == .ports && engine.searchIsPortQuery {
+            if selectedTab == .ports, let searched = engine.searchedPortStatus {
                 ConflictBanner(
-                    port: Int(engine.searchText.trimmingCharacters(in: .whitespaces)) ?? 0,
+                    port: searched.port,
+                    status: searched.status,
                     conflictProcess: engine.portConflictProcess,
                     language: lang,
                     onKill: engine.portConflictProcess != nil ? {
@@ -326,7 +327,7 @@ public struct MainDashboardView: View {
                 LazyVStack(spacing: 8) {
                     // Özellik 2: Ghost rows for pinned-but-inactive ports
                     ForEach(engine.ghostPinnedPorts, id: \.self) { port in
-                        GhostPortRow(port: port, language: lang) {
+                        GhostPortRow(port: port, occupant: engine.occupiedPorts?[port], isStatusKnown: engine.occupiedPorts != nil, language: lang) {
                             engine.togglePin(port: port)
                         }
                     }

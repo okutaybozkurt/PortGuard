@@ -21,6 +21,7 @@ public final class QuickSearchPanelController: ObservableObject {
     private var keyMonitor: Any?
     private var resignObserver: NSObjectProtocol?
     private var cancellable: AnyCancellable?
+    private var occupiedCancellable: AnyCancellable?
 
     private init() {}
 
@@ -55,6 +56,7 @@ public final class QuickSearchPanelController: ObservableObject {
         model.query = ""
         model.processes = engine.activeProcesses
         cancellable = engine.$activeProcesses.receive(on: DispatchQueue.main).sink { [weak self] in self?.model.processes = $0 }
+        occupiedCancellable = engine.$occupiedPorts.receive(on: DispatchQueue.main).sink { [weak self] in self?.model.occupiedPorts = $0 }
         engine.refreshData()
 
         let hosting = NSHostingView(rootView: QuickSearchView(model: model, language: language))
@@ -108,6 +110,7 @@ public final class QuickSearchPanelController: ObservableObject {
         if let m = keyMonitor { NSEvent.removeMonitor(m); keyMonitor = nil }
         if let o = resignObserver { NotificationCenter.default.removeObserver(o); resignObserver = nil }
         cancellable = nil
+        occupiedCancellable = nil
         cancellableResize = nil
         let p = panel
         panel = nil

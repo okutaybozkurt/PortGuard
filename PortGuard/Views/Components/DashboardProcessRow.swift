@@ -5,7 +5,7 @@ public struct DashboardProcessRow: View {
     public let onKill: () -> Void
     public let detailLoader: ((@escaping (ProcessDetail?) -> Void) -> Void)?
     @Binding var isSelected: Bool
-    @AppStorage("appLanguage") private var appLanguage: String = "tr"
+    @AppStorage(AppLanguage.defaultsKey) private var appLanguage: String = AppLanguage.systemDefault()
 
     @State private var isHovered = false
     @State private var showInfoPopover = false
@@ -93,7 +93,7 @@ public struct DashboardProcessRow: View {
                         .font(.system(size: 11))
                         .foregroundColor(AppleTheme.secondaryLabel)
 
-                    Text(process.formattedUptime)
+                    Text(process.formattedUptime(language: appLanguage))
                         .appleBadgeStyle(color: process.isLongRunning ? .red : AppleTheme.secondaryLabel)
                         .help(process.isLongRunning ? "Uzun süredir açık — unutulmuş olabilir".localized(language: appLanguage) : "Ne zamandır dinliyor".localized(language: appLanguage))
 
@@ -113,7 +113,7 @@ public struct DashboardProcessRow: View {
 
             Spacer()
 
-            // Resource Metrics (CPU, RAM, Bandwidth)
+            // Resource Metrics (CPU, RAM)
             HStack(spacing: 20) {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(process.formattedCPU)
@@ -136,24 +136,6 @@ public struct DashboardProcessRow: View {
                         .tracking(0.4)
                         .foregroundColor(AppleTheme.secondaryLabel)
                 }
-
-                // Özellik 3: Bandwidth
-                if process.hasNetworkActivity {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        VStack(alignment: .trailing, spacing: 1) {
-                            Text(process.formattedNetworkOut)
-                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                                .foregroundColor(.teal)
-                            Text(process.formattedNetworkIn)
-                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                                .foregroundColor(.indigo)
-                        }
-                        Text("NET")
-                            .font(.system(size: 9, weight: .semibold))
-                            .tracking(0.4)
-                            .foregroundColor(AppleTheme.secondaryLabel)
-                    }
-                }
             }
             .padding(.trailing, 4)
 
@@ -171,7 +153,7 @@ public struct DashboardProcessRow: View {
                 Image(systemName: "lock.circle.fill")
                     .font(.system(size: 20))
                     .foregroundColor(AppleTheme.secondaryLabel)
-                    .help("Bu, birden fazla port/container'a hizmet eden paylaşılan bir sistem süreci — sonlandırılamaz.".localized(language: appLanguage))
+                    .help((process.isOwnedByAnotherUser ? "Başka bir kullanıcıya ait süreç — durdurmak için yönetici yetkisi gerekir." : "Bu, birden fazla port/container'a hizmet eden paylaşılan bir sistem süreci — sonlandırılamaz.").localized(language: appLanguage))
             }
         }
         .padding(.horizontal, 14)

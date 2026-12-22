@@ -17,11 +17,23 @@ public enum QuickSearchLogic {
         }
     }
 
-    /// Sorgu geçerli bir port numarasıysa ve hiçbir süreç onu dinlemiyorsa o portu döner.
-    public static func freePort(for query: String, in processes: [PortProcess]) -> Int? {
-        guard let port = Int(query.trimmingCharacters(in: .whitespaces)),
-              port > 0, port < 65536 else { return nil }
-        return processes.contains(where: { $0.port == port }) ? nil : port
+    public enum PortStatus: Equatable {
+        case free
+        case occupied(PortOccupant)
+    }
+
+    public static func port(from query: String) -> Int? {
+        guard let port = Int(query.trimmingCharacters(in: .whitespaces)), (1...65535).contains(port) else { return nil }
+        return port
+    }
+
+    /// Portun gerçek durumu. `occupied` henüz okunmadıysa (nil) ve süreç listesinde yoksa `nil`: bilinmeyen port "boş" sayılmaz.
+    public static func status(of port: Int, in processes: [PortProcess], occupied: [Int: PortOccupant]?) -> PortStatus? {
+        if let p = processes.first(where: { $0.port == port }) {
+            return .occupied(PortOccupant(pid: p.pid, processName: p.processName))
+        }
+        guard let occupied = occupied else { return nil }
+        return occupied[port].map(PortStatus.occupied) ?? .free
     }
 
     /// Seçili id sonuçlarda varsa onun indeksi, yoksa ilk satır (0).

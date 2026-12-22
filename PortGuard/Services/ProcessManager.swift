@@ -7,6 +7,7 @@ public final class ProcessManager: ProcessServiceProtocol {
     private let parser: LsofOutputParsingProtocol
     private let establishedParser: LsofEstablishedParser
     private let dockerService: DockerService
+    private let netstatParser = NetstatListenParser()
 
     public init(
         commandExecutor: CommandExecutorProtocol = ShellCommandExecutor(),
@@ -20,9 +21,6 @@ public final class ProcessManager: ProcessServiceProtocol {
         self.dockerService = dockerService
     }
 
-    /// Pencere/popover görünür değilken `nettop` çalıştırmayarak boşta CPU tüketimini düşürür.
-    public var collectsBandwidth: Bool = true
-
     public func fetchActivePorts(showOnlyDev: Bool = true, customDevKeywords: [String] = []) -> [PortProcess] {
         let lsofOutput = commandExecutor.runCommand(
             executable: "/usr/sbin/lsof",
@@ -30,40 +28,61 @@ public final class ProcessManager: ProcessServiceProtocol {
         )
         let pidMetricsMap = fetchAllPidMetricsMap()
         let pidCommandMap = fetchAllPidCommandMap()
-        let filterStrategy = DevProcessFilter(customKeywords: customDevKeywords)
+        let filter = DevProcessFilter(customKeywords: customDevKeywords)
 
-        var processes = parser.parse(
+        let own = parser.parse(
             lsofRawText: lsofOutput,
             pidMetricsMap: pidMetricsMap,
             pidCommandMap: pidCommandMap,
-            filter: filterStrategy,
+            filter: filter,
             showOnlyDev: showOnlyDev
         )
+        let foreign = foreignProcesses(
+            excluding: own, metrics: pidMetricsMap, commands: pidCommandMap,
+            filter: filter, showOnlyDev: showOnlyDev
+        )
+        return enrichWithDocker((own + foreign).sorted { $0.port < $1.port })
+    }
 
-        // Özellik 3: Enrich with bandwidth metrics (nettop 1 sn örnekler; arka planda atlanır)
-        let bandwidthMap = collectsBandwidth ? fetchNetworkBandwidth(pids: processes.map(\.pid)) : [:]
-        processes = processes.map { proc in
-            guard let bw = bandwidthMap[proc.pid] else { return proc }
+    /// Başka kullanıcıların (ör. `_mysql`, root) dinlediği portlar. Görünürler ama yetki olmadığından durdurulamazlar.
+    private func foreignProcesses(
+        excluding own: [PortProcess], metrics: [Int: ProcessMetrics], commands: [Int: String],
+        filter: DevProcessFilter, showOnlyDev: Bool
+    ) -> [PortProcess] {
+        let ownPIDs = Set(own.map(\.pid))
+        let candidates = (listeningPorts() ?? [:]).compactMap { port, pid -> (port: Int, pid: Int, name: String)? in
+            guard let pid = pid, !ownPIDs.contains(pid), let name = commands[pid],
+                  !filter.isSystemProcess(command: name),
+                  !showOnlyDev || filter.isDevProcess(command: name) else { return nil }
+            return (port, pid, name)
+        }
+        guard !candidates.isEmpty else { return [] }
+
+        let users = fetchPidUserMap()
+        return candidates.compactMap { candidate in
+            guard let user = users[candidate.pid], user != NSUserName() else { return nil }
+            let m = metrics[candidate.pid] ?? ProcessMetrics(memoryMB: 0, cpuPercent: 0)
             return PortProcess(
-                pid: proc.pid,
-                processName: proc.processName,
-                user: proc.user,
-                port: proc.port,
-                memoryMB: proc.memoryMB,
-                cpuPercent: proc.cpuPercent,
-                uptimeSeconds: proc.uptimeSeconds,
-                isDevProcess: proc.isDevProcess,
-                isKillable: proc.isKillable,
-                networkInBPS: bw.inBPS,
-                networkOutBPS: bw.outBPS,
-                dockerContainerName: proc.dockerContainerName
+                pid: candidate.pid, processName: candidate.name, user: user, port: candidate.port,
+                memoryMB: m.memoryMB, cpuPercent: m.cpuPercent, uptimeSeconds: m.uptimeSeconds,
+                isDevProcess: filter.isDevProcess(command: candidate.name), isKillable: false
             )
         }
+    }
 
-        // Özellik 7: Enrich with Docker container info
-        processes = enrichWithDocker(processes)
+    // MARK: - Port doluluğu
 
-        return processes
+    public func fetchOccupiedPorts() -> [Int: PortOccupant]? {
+        guard let ports = listeningPorts() else { return nil }
+        let commands = fetchAllPidCommandMap()
+        return ports.mapValues { pid in
+            PortOccupant(pid: pid, processName: pid.flatMap { commands[$0] })
+        }
+    }
+
+    private func listeningPorts() -> [Int: Int?]? {
+        commandExecutor.runChecked(executable: "/usr/sbin/netstat", arguments: ["-anv", "-p", "tcp"])
+            .flatMap(netstatParser.parse)
     }
 
     // MARK: - Özellik 1: ESTABLISHED Connections
@@ -78,43 +97,15 @@ public final class ProcessManager: ProcessServiceProtocol {
         return establishedParser.parse(rawText: output, pidCommandMap: pidCommandMap)
     }
 
-    // MARK: - Özellik 3: Bandwidth via nettop
-
-    public struct BandwidthMetrics {
-        public let inBPS: Double    // bytes per second inbound
-        public let outBPS: Double   // bytes per second outbound
-    }
-
-    /// Fetch per-PID network bandwidth using `nettop`.
-    /// We request 2 samples (-l 2) with a 1-second interval so we can compute
-    /// (sample2 − sample1) = actual bytes transferred in that second → true BPS.
-    /// Cumulative totals from a single sample are meaningless as a rate.
-    /// Returns empty map if nettop is unavailable or no pids given.
-    public func fetchNetworkBandwidth(pids: [Int]) -> [Int: BandwidthMetrics] {
-        guard !pids.isEmpty else { return [:] }
-
-        let nettopPath = "/usr/bin/nettop"
-        guard FileManager.default.fileExists(atPath: nettopPath) else { return [:] }
-
-        // -l 2: capture two snapshots separated by 1 second (default interval)
-        // -J bytes_in,bytes_out: only the columns we need
-        // -P: per-process mode
-        let output = commandExecutor.runCommand(
-            executable: nettopPath,
-            arguments: ["-P", "-l", "2", "-J", "bytes_in,bytes_out"]
-        )
-
-        return parseNettopDeltaOutput(output, filterPids: Set(pids))
-    }
-
     // MARK: - Özellik 7: Docker enrichment
 
     /// Enriches PortProcess list with Docker container names when the port is served
     /// by a Docker container. Requires Docker to be running; silently returns original
     /// list otherwise.
     public func enrichWithDocker(_ processes: [PortProcess]) -> [PortProcess] {
-        guard dockerService.isDockerAvailable() else { return processes }
+        guard !processes.isEmpty else { return processes }
         let portMap = dockerService.buildPortToContainerMap()
+        guard !portMap.isEmpty else { return processes }
 
         return processes.map { proc in
             guard let container = portMap[proc.port] else { return proc }
@@ -128,8 +119,6 @@ public final class ProcessManager: ProcessServiceProtocol {
                 uptimeSeconds: proc.uptimeSeconds,
                 isDevProcess: proc.isDevProcess,
                 isKillable: proc.isKillable,
-                networkInBPS: proc.networkInBPS,
-                networkOutBPS: proc.networkOutBPS,
                 dockerContainerName: container.name
             )
         }
@@ -138,15 +127,29 @@ public final class ProcessManager: ProcessServiceProtocol {
     // MARK: - Kill
 
     public func killProcess(pid: Int) -> Bool {
+        // 0, 1 ve negatif değerler tek bir süreci değil, süreç grubunu / launchd'yi / tüm süreçleri hedefler.
+        guard pid > 1 else { return false }
         // SIGTERM, not SIGKILL: lets the process release its port and flush/close its own
         // state (DB connections, file handles) before exiting, instead of dying mid-operation.
-        // Any well-behaved dev server (node, python, vite, docker containers, ...) honors this.
-        let output = commandExecutor.runCommand(
-            executable: "/bin/kill",
-            arguments: ["-15", "\(pid)"]
+        return commandExecutor.runStatus(executable: "/bin/kill", arguments: ["-15", "\(pid)"]) == 0
+    }
+
+    public func isSameProcess(_ process: PortProcess) -> Bool {
+        let command = commandExecutor.runCommand(
+            executable: "/bin/ps", arguments: ["-p", "\(process.pid)", "-o", "comm="]
+        ).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard command.split(separator: "/").last.map(String.init) == process.processName else { return false }
+
+        let listeners = commandExecutor.runCommand(
+            executable: "/usr/sbin/lsof",
+            arguments: ["-a", "-p", "\(process.pid)", "-iTCP:\(process.port)", "-sTCP:LISTEN", "-P", "-n", "-t"]
         )
-        _ = output
-        return true
+        return listeners.split(whereSeparator: \.isWhitespace).contains { Int($0) == process.pid }
+    }
+
+    public func isRunning(pid: Int) -> Bool {
+        guard pid > 0, let pid = pid_t(exactly: pid) else { return false }
+        return kill(pid, 0) == 0 || errno == EPERM
     }
 
     // MARK: - Private helpers
@@ -193,78 +196,14 @@ public final class ProcessManager: ProcessServiceProtocol {
         return map
     }
 
-    /// Parse two-sample nettop output and compute delta BPS.
-    /// nettop separates samples with blank lines or header repetitions.
-    /// We collect per-PID values for each sample, then BPS = (sample2 − sample1) / 1s.
-    private func parseNettopDeltaOutput(_ raw: String, filterPids: Set<Int>) -> [Int: BandwidthMetrics] {
-        let lines = raw.components(separatedBy: .newlines)
-
-        // Split into blocks by detecting repeated header lines (contain "bytes_in")
-        // or blank-line delimiters between nettop samples.
-        var blocks: [[String]] = [[]]
-        for line in lines {
-            // A new header signals a new sample block
-            if line.contains("bytes_in") && line.contains("bytes_out") && !line.hasPrefix(" ") && blocks.last?.isEmpty == false {
-                blocks.append([])
-            }
-            blocks[blocks.count - 1].append(line)
+    private func fetchPidUserMap() -> [Int: String] {
+        let output = commandExecutor.runCommand(executable: "/bin/ps", arguments: ["-eo", "pid=,user="])
+        var map: [Int: String] = [:]
+        for line in output.components(separatedBy: .newlines) {
+            let parts = line.split(separator: " ")
+            guard parts.count == 2, let pid = Int(parts[0]) else { continue }
+            map[pid] = String(parts[1])
         }
-
-        // We need at least 2 blocks to compute a delta
-        guard blocks.count >= 2 else {
-            // Fall back: report the last block's values as-is (better than nothing)
-            return parseNettopBlock(blocks.last ?? [], filterPids: filterPids)
-        }
-
-        let sample1 = parseNettopBlock(blocks[blocks.count - 2], filterPids: filterPids)
-        let sample2 = parseNettopBlock(blocks[blocks.count - 1], filterPids: filterPids)
-
-        var result: [Int: BandwidthMetrics] = [:]
-        for pid in filterPids {
-            let in1  = sample1[pid]?.inBPS  ?? 0
-            let out1 = sample1[pid]?.outBPS ?? 0
-            let in2  = sample2[pid]?.inBPS  ?? 0
-            let out2 = sample2[pid]?.outBPS ?? 0
-            // Delta is bytes transferred in the ~1 second interval
-            let deltaIn  = max(0, in2  - in1)
-            let deltaOut = max(0, out2 - out1)
-            if deltaIn > 0 || deltaOut > 0 {
-                result[pid] = BandwidthMetrics(inBPS: deltaIn, outBPS: deltaOut)
-            }
-        }
-        return result
-    }
-
-    private func parseNettopBlock(_ lines: [String], filterPids: Set<Int>) -> [Int: BandwidthMetrics] {
-        var result: [Int: BandwidthMetrics] = [:]
-        for line in lines {
-            guard let pid = extractPidFromNettopLine(line), filterPids.contains(pid) else { continue }
-            let inVal  = extractNettopValue(key: "bytes_in",  from: line)
-            let outVal = extractNettopValue(key: "bytes_out", from: line)
-            result[pid] = BandwidthMetrics(inBPS: inVal, outBPS: outVal)
-        }
-        return result
-    }
-
-    private func extractPidFromNettopLine(_ line: String) -> Int? {
-        // nettop prints "processname.PID" as first token
-        let token = line.split(separator: " ", omittingEmptySubsequences: true).first.map(String.init) ?? ""
-        if let dotIdx = token.lastIndex(of: ".") {
-            let pidStr = String(token[token.index(after: dotIdx)...])
-            return Int(pidStr)
-        }
-        return Int(token)
-    }
-
-    private func extractNettopValue(key: String, from line: String) -> Double {
-        // Matches "bytes_in=102400" or "bytes_in: 102400"
-        let pattern = "\(key)[=: ]+(\\d+)"
-        if let range = line.range(of: pattern, options: .regularExpression) {
-            let match = String(line[range])
-            let digits = match.components(separatedBy: CharacterSet.decimalDigits.inverted)
-                .joined()
-            return Double(digits) ?? 0
-        }
-        return 0
+        return map
     }
 }

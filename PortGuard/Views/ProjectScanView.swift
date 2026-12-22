@@ -231,34 +231,17 @@ public struct ProjectScanView: View {
                 }
             }
 
-            // Missing (not running) ports
-            if !engine.missingProjectPorts.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    Label("\("Çalışmıyor".localized(language: lang)) (\(engine.missingProjectPorts.count))", systemImage: "exclamationmark.circle")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(.orange)
-
-                    ForEach(engine.missingProjectPorts, id: \.self) { port in
-                        HStack {
-                            Circle().fill(Color.orange.opacity(0.5)).frame(width: 6, height: 6)
-                            Text(verbatim: ":\(port)")
-                                .font(.system(size: 13, weight: .bold, design: .monospaced))
-                                .foregroundColor(.blue.opacity(0.5))
-                            Text("Bu port şu an dinlenmiyor".localized(language: lang))
-                                .font(.system(size: 12))
-                                .foregroundColor(AppleTheme.secondaryLabel)
-                            Spacer()
-                        }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Color.orange.opacity(0.04))
-                        .cornerRadius(8)
-                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.orange.opacity(0.15), style: StrokeStyle(lineWidth: 1, dash: [4, 2])))
-                    }
-                }
+            unlistedPorts(engine.hiddenProjectPorts, title: "Dolu (listede gizli)", icon: "lock.circle", color: .red) {
+                engine.occupiedPorts?[$0]?.summary(language: lang) ?? ""
+            }
+            unlistedPorts(engine.missingProjectPorts, title: "Çalışmıyor", icon: "exclamationmark.circle", color: .orange) { _ in
+                "Bu port şu an dinlenmiyor".localized(language: lang)
+            }
+            unlistedPorts(engine.unknownProjectPorts, title: "Durumu bilinmiyor", icon: "questionmark.circle", color: .gray) { _ in
+                "Port durumu okunamadı".localized(language: lang)
             }
 
-            if engine.matchingProjectPorts.isEmpty && engine.missingProjectPorts.isEmpty {
+            if project.expectedPorts.isEmpty {
                 Text("Bu projeye ait beklenen port bulunamadı.".localized(language: lang))
                     .font(.system(size: 12))
                     .foregroundColor(AppleTheme.secondaryLabel)
@@ -268,6 +251,36 @@ public struct ProjectScanView: View {
         .background(Color(NSColor.controlBackgroundColor).opacity(0.5))
         .cornerRadius(12)
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(AppleTheme.separator, lineWidth: 0.8))
+    }
+
+    @ViewBuilder
+    private func unlistedPorts(_ ports: [Int], title: String, icon: String, color: Color,
+                               detail: @escaping (Int) -> String) -> some View {
+        if !ports.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Label("\(title.localized(language: lang)) (\(ports.count))", systemImage: icon)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(color)
+
+                ForEach(ports, id: \.self) { port in
+                    HStack {
+                        Circle().fill(color.opacity(0.5)).frame(width: 6, height: 6)
+                        Text(verbatim: ":\(port)")
+                            .font(.system(size: 13, weight: .bold, design: .monospaced))
+                            .foregroundColor(.blue.opacity(0.5))
+                        Text(detail(port))
+                            .font(.system(size: 12))
+                            .foregroundColor(AppleTheme.secondaryLabel)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(color.opacity(0.04))
+                    .cornerRadius(8)
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(color.opacity(0.15), style: StrokeStyle(lineWidth: 1, dash: [4, 2])))
+                }
+            }
+        }
     }
 
     // MARK: - Folder Picker

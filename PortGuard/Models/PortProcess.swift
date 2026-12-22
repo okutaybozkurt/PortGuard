@@ -12,10 +12,6 @@ public struct PortProcess: Identifiable, Hashable, Equatable {
     public let isDevProcess: Bool
     public let isKillable: Bool
 
-    // Özellik 3: Bandwidth (bytes/sec)
-    public let networkInBPS: Double
-    public let networkOutBPS: Double
-
     // Özellik 7: Docker container awareness
     public let dockerContainerName: String?
 
@@ -29,8 +25,6 @@ public struct PortProcess: Identifiable, Hashable, Equatable {
         uptimeSeconds: Double = 0,
         isDevProcess: Bool = true,
         isKillable: Bool = true,
-        networkInBPS: Double = 0.0,
-        networkOutBPS: Double = 0.0,
         dockerContainerName: String? = nil
     ) {
         self.id = "\(pid)-\(port)"
@@ -43,8 +37,6 @@ public struct PortProcess: Identifiable, Hashable, Equatable {
         self.uptimeSeconds = uptimeSeconds
         self.isDevProcess = isDevProcess
         self.isKillable = isKillable
-        self.networkInBPS = networkInBPS
-        self.networkOutBPS = networkOutBPS
         self.dockerContainerName = dockerContainerName
     }
 
@@ -60,43 +52,20 @@ public struct PortProcess: Identifiable, Hashable, Equatable {
         return String(format: "%.1f%%", cpuPercent)
     }
 
-    /// Formatted inbound network speed, e.g. "↓ 1.2 MB/s"
-    public var formattedNetworkIn: String {
-        "↓ " + formatBPS(networkInBPS)
-    }
-
-    /// Formatted outbound network speed, e.g. "↑ 340 KB/s"
-    public var formattedNetworkOut: String {
-        "↑ " + formatBPS(networkOutBPS)
-    }
-
-    /// True when there is measurable network activity
-    public var hasNetworkActivity: Bool {
-        networkInBPS > 0 || networkOutBPS > 0
-    }
-
-    private func formatBPS(_ bps: Double) -> String {
-        if bps >= 1_048_576 {
-            return String(format: "%.1f MB/s", bps / 1_048_576)
-        } else if bps >= 1024 {
-            return String(format: "%.0f KB/s", bps / 1024)
-        } else if bps > 0 {
-            return String(format: "%.0f B/s", bps)
-        } else {
-            return "0 B/s"
-        }
-    }
-
-    public var formattedUptime: String {
+    public func formattedUptime(language: String) -> String {
         let totalMinutes = Int(uptimeSeconds / 60)
         let days = totalMinutes / 1_440
         let hours = (totalMinutes % 1_440) / 60
         let minutes = totalMinutes % 60
+        let (d, h, m) = language == "tr" ? ("g", "s", "dk") : ("d", "h", "m")
 
-        if days > 0 { return "\(days)g \(hours)s" }
-        if hours > 0 { return "\(hours)s \(minutes)dk" }
-        return "\(minutes)dk"
+        if days > 0 { return "\(days)\(d) \(hours)\(h)" }
+        if hours > 0 { return "\(hours)\(h) \(minutes)\(m)" }
+        return "\(minutes)\(m)"
     }
+
+    /// Bu Mac'te başka bir kullanıcıya (ör. root) ait.
+    public var isOwnedByAnotherUser: Bool { user != NSUserName() }
 
     /// 1 günden uzun süredir açık — muhtemelen unutulmuş bir arka plan süreci.
     public var isLongRunning: Bool {

@@ -15,15 +15,16 @@ final class ProcessManagerTests: XCTestCase {
 
     func testPortProcessUptimeFormatting() {
         let freshProc = PortProcess(pid: 1, processName: "node", user: "dev", port: 3000, memoryMB: 10, uptimeSeconds: 90)
-        XCTAssertEqual(freshProc.formattedUptime, "1dk")
+        XCTAssertEqual(freshProc.formattedUptime(language: "tr"), "1dk")
         XCTAssertFalse(freshProc.isLongRunning)
 
         let hoursProc = PortProcess(pid: 2, processName: "node", user: "dev", port: 3001, memoryMB: 10, uptimeSeconds: 3 * 3600 + 25 * 60)
-        XCTAssertEqual(hoursProc.formattedUptime, "3s 25dk")
+        XCTAssertEqual(hoursProc.formattedUptime(language: "tr"), "3s 25dk")
+        XCTAssertEqual(hoursProc.formattedUptime(language: "en"), "3h 25m")
         XCTAssertFalse(hoursProc.isLongRunning)
 
         let daysProc = PortProcess(pid: 3, processName: "node", user: "dev", port: 3002, memoryMB: 10, uptimeSeconds: 2 * 86_400 + 3600)
-        XCTAssertEqual(daysProc.formattedUptime, "2g 1s")
+        XCTAssertEqual(daysProc.formattedUptime(language: "tr"), "2g 1s")
         XCTAssertTrue(daysProc.isLongRunning)
     }
 

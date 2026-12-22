@@ -17,7 +17,12 @@ public final class QuickSearchModel: ObservableObject {
     public init() {}
 
     public var results: [PortProcess] { QuickSearchLogic.filter(processes, query: query) }
-    public var freePort: Int? { QuickSearchLogic.freePort(for: query, in: processes) }
+    @Published public var occupiedPorts: [Int: PortOccupant]?
+    public var searchedPort: (port: Int, status: QuickSearchLogic.PortStatus)? {
+        guard let port = QuickSearchLogic.port(from: query), !processes.contains(where: { $0.port == port }),
+              let status = QuickSearchLogic.status(of: port, in: processes, occupied: occupiedPorts) else { return nil }
+        return (port, status)
+    }
     public var selectionIndex: Int { QuickSearchLogic.selectionIndex(id: selectedID, in: results) }
     public var selected: PortProcess? {
         let r = results
@@ -54,11 +59,11 @@ public struct QuickSearchView: View {
             .padding(14)
 
             let results = model.results
-            if let port = model.freePort {
+            if let searched = model.searchedPort {
                 Divider()
-                Text("Port \(port) " + "boş ✓".localized(language: language))
+                Text(portText(searched.port, searched.status))
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(.green)
+                    .foregroundColor(searched.status == .free ? .green : .red)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
             }
@@ -87,6 +92,15 @@ public struct QuickSearchView: View {
         .background(.regularMaterial)
         .clipShape(RoundedRectangle(cornerRadius: 14))
         .onAppear { focused = true }
+    }
+
+    private func portText(_ port: Int, _ status: QuickSearchLogic.PortStatus) -> String {
+        switch status {
+        case .free:
+            return "Port \(port) " + "boş ✓".localized(language: language)
+        case .occupied(let owner):
+            return "Port \(port) " + "dolu".localized(language: language) + " — " + owner.summary(language: language)
+        }
     }
 
     private var hint: String {

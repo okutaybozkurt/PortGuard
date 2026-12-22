@@ -26,14 +26,14 @@ PortGuard lives in the macOS menu bar and in a full dashboard window. It scans d
 
 ## Key Features
 
-- **Instant port and PID detection:** Lists all listening TCP ports within milliseconds via `/usr/sbin/lsof` and `/bin/ps`.
+- **Port and PID detection:** Lists listening TCP ports via `/usr/sbin/lsof`, `/usr/sbin/netstat` and `/bin/ps`, including ports held by other users (such as a system-installed MySQL), which are shown but cannot be stopped.
 - **Port conflict resolver:** One-click "Stop and Restart" for a busy port. The command and working directory are shown in a confirmation dialog, arguments are never re-interpreted by a shell, and the process is re-verified right before it is stopped.
 - **Quick search palette (`⌥⌘P`):** A Spotlight-style palette available from anywhere. Search by port or process name, stop with a second confirmation, or restart with `⌘↩`.
 - **Process details:** Working directory, full command line, PID/PPID, and start time.
 - **Low resource usage:** Refreshes less often and skips network scans while the window and popover are not visible.
 - **Live RAM & CPU monitoring:** Real-time per-process memory (MB/GB) and CPU (%) usage.
-- **Network activity:** Tracks active ESTABLISHED TCP connections per process with live inbound/outbound bandwidth (KB/s, MB/s).
-- **History & trends:** Archives daily RAM/CPU peaks and active port counts in local JSON files so you can follow trends over time.
+- **Network activity:** Tracks active ESTABLISHED TCP connections per process.
+- **History & trends:** Archives daily RAM/CPU peaks and active port counts in local JSON files for the last 14 days.
 - **Rule engine:** Define automatic alert or kill rules for processes that exceed RAM or CPU thresholds.
 - **Project scanner:** Scans a project folder's config files (`package.json`, `.env`, `docker-compose.yml`, …) to find the ports it uses and detect possible conflicts.
 - **Single and batch kill:** Safely terminate conflicting or resource-hungry services (`kill -15`), or select several ports and stop them all at once.
@@ -48,7 +48,7 @@ PortGuard lives in the macOS menu bar and in a full dashboard window. It scans d
 | Network Activity | History & Trends |
 | :---: | :---: |
 | ![Network Activity](docs/assets/network_activity.png) | ![History](docs/assets/dashboard_history.png) |
-| *Active TCP connections, TCP state descriptions, and live bandwidth.* | *Daily RAM peaks, average CPU, and port count trends.* |
+| *Active TCP connections and TCP state descriptions.* | *Daily RAM peaks, average CPU, and port count trends.* |
 
 | Rule Engine | Project Scanner |
 | :---: | :---: |
@@ -75,7 +75,7 @@ There are three ways to install PortGuard.
 
 > **⚠️ Note (unidentified developer warning):**
 > PortGuard is an independent open-source project, so on first launch macOS Gatekeeper may say *"PortGuard can't be opened because the developer cannot be verified."*
-> **Fix:** Right-click the PortGuard icon in Applications and choose **Open**, or go to `System Settings → Privacy & Security` and click **"Open Anyway"**.
+> **Fix:** Try to open the app once, then go to `System Settings → Privacy & Security` and click **"Open Anyway"**. On macOS 14 and earlier you can also right-click the app and choose **Open**.
 
 ---
 
@@ -161,7 +161,7 @@ PortGuard is built with **SOLID principles**, **clean code standards**, and comm
 ## Security and Privacy
 
 **Local-only, minimal network access, zero telemetry:**
-- Port and RAM/CPU monitoring runs entirely on your machine using built-in macOS commands (`/usr/sbin/lsof`, `/bin/ps`). No data leaves your computer.
+- Port and RAM/CPU monitoring runs entirely on your machine using built-in macOS commands (`/usr/sbin/lsof`, `/usr/sbin/netstat`, `/bin/ps`) and, if installed, the `docker` CLI. No data leaves your computer.
 - The **only** network request PortGuard makes is a call to GitHub's public Releases API (`api.github.com/repos/okutaybozkurt/PortGuard/releases/latest`) to look up the latest version. It never runs automatically in the background; it is triggered only when you click "Check for Updates" in Settings.
 - There is no analytics, crash reporting, or usage tracking.
 - The repository contains no API keys, secrets, or credentials.

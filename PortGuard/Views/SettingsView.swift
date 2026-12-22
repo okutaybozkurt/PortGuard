@@ -341,9 +341,6 @@ public struct SettingsView: View {
         .frame(minWidth: 620, idealWidth: 660, maxWidth: 800, minHeight: 520, idealHeight: 600, maxHeight: 800)
         .background(.regularMaterial)
         .preferredColorScheme(engine.selectedTheme.colorScheme)
-        .onAppear {
-            updater.checkForUpdates(lang: lang)
-        }
     }
 }
 

@@ -4,6 +4,32 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.5] - 2026-12-22
+
+### Fixed
+- **Busy ports are no longer reported as free.** Port checks now cover system services and other users' processes (for example MySQL on 3306 or AirPlay on 5000), in search, the quick search palette, pinned ports and the project scanner.
+- Stopping a process now reports the real outcome: you are told when the signal could not be delivered or the process did not exit.
+- Rule notifications and actions fire once per process instead of on every refresh.
+- A process listening on several ports is counted once in the RAM and CPU totals.
+- The developer filter matches whole words ("Google Chrome" no longer matches `go`) and recognizes `ollama`, `dotnet`, `puma`, `mongod` and others.
+- The project scanner combines ports from `package.json`, `.env` files, Docker Compose and other recognized files instead of stopping at `package.json`.
+- The first launch follows the macOS language; durations, rules and notifications are now translated.
+- The app bundle is sealed with a valid ad-hoc signature.
+- Opening Settings no longer contacts GitHub; updates are checked only when you click the button.
+
+### Security
+- Process IDs that would target more than one process (0, 1 and negative values) are rejected before `kill` is called.
+- Right before stopping, PortGuard re-checks that the PID still belongs to the same process on the same port, so a reused PID is never stopped by mistake.
+
+### Performance
+- The list no longer waits several seconds for a bandwidth sample on each refresh, refreshes never overlap, and unresponsive helper commands (such as Docker) time out.
+
+### Changed
+- History is kept for 14 days, the longest range the app can show. **Older files in `~/.portguard/history` are deleted on first launch.**
+
+### Removed
+- Per-process bandwidth, which always reported zero.
+
 ## [1.0.4] - 2026-10-23
 
 ### Added

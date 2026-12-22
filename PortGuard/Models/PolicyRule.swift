@@ -17,11 +17,11 @@ public struct PolicyRule: Identifiable, Codable, Hashable {
 
         public var id: String { rawValue }
 
-        public var unit: String {
+        public func unit(language: String) -> String {
             switch self {
             case .ramMB:  return "MB"
             case .cpuPct: return "%"
-            case .uptime: return "dk"
+            case .uptime: return language == "tr" ? "dk" : "min"
             }
         }
 
@@ -67,9 +67,9 @@ public struct PolicyRule: Identifiable, Codable, Hashable {
     }
 
     /// Human-readable description, e.g. "node → RAM ≥ 1024 MB → Sonlandır"
-    public var summary: String {
-        let pattern = processPattern.isEmpty ? "Tüm süreçler" : processPattern
-        return "\(pattern) → \(conditionType.rawValue) ≥ \(Int(threshold)) \(conditionType.unit) → \(action.rawValue)"
+    public func summary(language: String) -> String {
+        let pattern = processPattern.isEmpty ? "Tüm süreçler".localized(language: language) : processPattern
+        return "\(pattern) → \(conditionType.rawValue.localized(language: language)) ≥ \(Int(threshold)) \(conditionType.unit(language: language)) → \(action.rawValue.localized(language: language))"
     }
 }
 
@@ -80,8 +80,8 @@ public struct RuleViolation: Identifiable {
     public let process: PortProcess
     public let observedValue: Double
 
-    public var description: String {
+    public func description(language: String) -> String {
         let pattern = rule.processPattern.isEmpty ? process.processName : rule.processPattern
-        return "\(pattern) (:\(process.port)) — \(rule.conditionType.rawValue): \(Int(observedValue)) \(rule.conditionType.unit)"
+        return "\(pattern) (:\(process.port)) — \(rule.conditionType.rawValue.localized(language: language)): \(Int(observedValue)) \(rule.conditionType.unit(language: language))"
     }
 }
