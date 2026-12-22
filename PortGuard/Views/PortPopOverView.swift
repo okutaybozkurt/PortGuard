@@ -25,6 +25,8 @@ public struct PortPopOverView: View {
                 Spacer()
 
                 HStack(spacing: 10) {
+                    UpdateBadge(updater: .shared, language: lang)
+
                     Button(action: {
                         engine.refreshData()
                     }) {
@@ -79,7 +81,7 @@ public struct PortPopOverView: View {
                 Image(systemName: "magnifyingglass")
                     .foregroundColor(AppleTheme.secondaryLabel)
                     .font(.system(size: 11))
-                TextField("Port veya süreç adı ara...".localized(language: lang), text: $engine.searchText)
+                TextField("Port, proje veya süreç ara…".localized(language: lang), text: $engine.searchText)
                     .textFieldStyle(.plain)
                     .font(.system(size: 11))
                 if !engine.searchText.isEmpty {
@@ -126,7 +128,7 @@ public struct PortPopOverView: View {
                 ScrollView {
                     LazyVStack(spacing: 3) {
                         ForEach(engine.filteredProcesses) { process in
-                            PopoverProcessRow(process: process) {
+                            PopoverProcessRow(process: process, isStopping: engine.stoppingPIDs.contains(process.pid)) {
                                 engine.requestKill(process, language: lang)
                             }
                         }
@@ -173,6 +175,7 @@ public struct PortPopOverView: View {
             .padding(.vertical, 9)
         }
         .frame(width: 340)
+        .onAppear { UpdateManager.shared.checkAutomaticallyIfNeeded() }
         .background(.regularMaterial)
         .preferredColorScheme(engine.selectedTheme.colorScheme)
     }

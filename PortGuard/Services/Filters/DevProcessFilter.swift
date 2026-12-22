@@ -27,7 +27,9 @@ public final class DevProcessFilter: ProcessFilterStrategyProtocol {
             "uvicorn", "gunicorn", "vite", "webpack", "next-server", "flutter",
             "elixir", "beam.smp",
             "dartvm", "dartaotruntime", "dockerd", "mongod", "mariadbd", "memcached",
-            "minio", "ollama", "dotnet", "puma", "rails", "esbuild", "workerd"
+            "minio", "ollama", "dotnet", "puma", "rails", "esbuild", "workerd",
+            // Yapay zekâ kodlama ajanları: oturum açık kaldıkça yerel port dinleyebilirler.
+            "claude", "codex", "gemini"
         ]
 
         self.systemBlacklist = [

@@ -67,13 +67,13 @@ public struct ProcessDetailParser {
         return trimmed.split(separator: "/").last.map(String.init) ?? trimmed
     }
 
-    public func parse(pid: Int, psOutput: String, lsofOutput: String, parentCommOutput: String, arguments: [String] = [], now: Date = Date()) -> ProcessDetail? {
+    public func parse(pid: Int, psOutput: String, lsofOutput: String, parentCommOutput: String, arguments: [String] = [], workingDirectory: String? = nil, now: Date = Date()) -> ProcessDetail? {
         guard let ps = parsePs(psOutput) else { return nil }
         return ProcessDetail(
             pid: pid,
             ppid: ps.ppid,
             parentName: parseParentName(parentCommOutput),
-            cwd: parseCwd(lsofOutput),
+            cwd: workingDirectory ?? parseCwd(lsofOutput),
             command: arguments.isEmpty ? ps.command : arguments.joined(separator: " "),
             arguments: arguments,
             startedAt: ps.elapsedSeconds > 0 ? now.addingTimeInterval(-ps.elapsedSeconds) : nil

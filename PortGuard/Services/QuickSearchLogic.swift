@@ -6,9 +6,7 @@ public enum QuickSearchLogic {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         guard !q.isEmpty else { return processes.sorted { $0.port < $1.port } }
 
-        let matches = processes.filter {
-            $0.processName.lowercased().contains(q) || "\($0.port)".contains(q) || "\($0.pid)".contains(q)
-        }
+        let matches = processes.filter { $0.matches(q) }
         // Tam port eşleşmesi önce, sonra port sırası.
         return matches.sorted { a, b in
             let aExact = "\(a.port)" == q, bExact = "\(b.port)" == q

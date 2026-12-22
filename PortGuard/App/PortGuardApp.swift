@@ -22,7 +22,9 @@ final class WindowOpener {
 /// dener (en fazla ~2 saniye, sonsuz döngüye girmesin).
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
-        openDashboard()
+        if !AppEngineHolder.engine.showInDock { NSApp.setActivationPolicy(.accessory) }
+        // Girişte otomatik açıldıysa pencere açma; yalnızca menü çubuğunda bekle.
+        if !LoginItemManager.launchedAtLogin { openDashboard() }
         QuickSearchPanelController.shared.start(engine: AppEngineHolder.engine)
     }
 

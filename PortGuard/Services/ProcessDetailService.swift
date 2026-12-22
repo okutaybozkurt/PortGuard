@@ -24,7 +24,7 @@ public final class ProcessDetailService: ProcessDetailProviding, PortAvailabilit
         let lsof = executor.runCommand(executable: "/usr/sbin/lsof", arguments: ["-a", "-p", "\(pid)", "-d", "cwd", "-Fn"])
         let parent = executor.runCommand(executable: "/bin/ps", arguments: ["-p", "\(line.ppid)", "-o", "comm="])
         return parser.parse(pid: pid, psOutput: ps, lsofOutput: lsof, parentCommOutput: parent,
-                            arguments: argumentsReader(pid) ?? [])
+                            arguments: argumentsReader(pid) ?? [], workingDirectory: SystemProcess.workingDirectory(pid: pid))
     }
 
     public func listeningPIDs(on port: Int) -> Set<Int> {

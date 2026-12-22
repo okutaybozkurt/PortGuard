@@ -28,6 +28,8 @@ PortGuard lives in the macOS menu bar and in a full dashboard window. It scans d
 
 - **Port and PID detection:** Lists listening TCP ports via `/usr/sbin/lsof`, `/usr/sbin/netstat` and `/bin/ps`, including ports held by other users (such as a system-installed MySQL), which are shown but cannot be stopped.
 - **Port conflict resolver:** One-click "Stop and Restart" for a busy port. The command and working directory are shown in a confirmation dialog, arguments are never re-interpreted by a shell, and the process is re-verified right before it is stopped.
+- **Project names:** Shows which project a process belongs to (`node · my-shop`), taken from its working folder path. AI coding sessions such as Claude Code are listed too (`claude · my-shop`).
+- **Force Quit:** Offered only when a process ignores the normal stop request, with a separate confirmation.
 - **Quick search palette (`⌥⌘P`):** A Spotlight-style palette available from anywhere. Search by port or process name, stop with a second confirmation, or restart with `⌘↩`.
 - **Process details:** Working directory, full command line, PID/PPID, and start time.
 - **Low resource usage:** Refreshes less often and skips network scans while the window and popover are not visible.
@@ -38,7 +40,8 @@ PortGuard lives in the macOS menu bar and in a full dashboard window. It scans d
 - **Project scanner:** Scans a project folder's config files (`package.json`, `.env`, `docker-compose.yml`, …) to find the ports it uses and detect possible conflicts.
 - **Single and batch kill:** Safely terminate conflicting or resource-hungry services (`kill -15`), or select several ports and stop them all at once.
 - **Instant language switching:** Switch between Turkish and English from Settings without restarting the app.
-- **Update checker:** Checks GitHub for new releases from Settings and takes you straight to the download page.
+- **Update notice:** Optional. Shows a small badge with the release notes when a new version is out.
+- **Launch at Login:** Optional. Starts in the menu bar without opening a window.
 - **Developer filter & whitelist:** Hides system services and focuses on development tools (`node`, `python`, `docker`, `go`, `vite`, …).
 
 ---
@@ -162,7 +165,7 @@ PortGuard is built with **SOLID principles**, **clean code standards**, and comm
 
 **Local-only, minimal network access, zero telemetry:**
 - Port and RAM/CPU monitoring runs entirely on your machine using built-in macOS commands (`/usr/sbin/lsof`, `/usr/sbin/netstat`, `/bin/ps`) and, if installed, the `docker` CLI. No data leaves your computer.
-- The **only** network request PortGuard makes is a call to GitHub's public Releases API (`api.github.com/repos/okutaybozkurt/PortGuard/releases/latest`) to look up the latest version. It never runs automatically in the background; it is triggered only when you click "Check for Updates" in Settings.
+- The **only** network request PortGuard makes is a call to GitHub's public Releases API (`api.github.com/repos/okutaybozkurt/PortGuard/releases/latest`) to look up the latest version. It runs when you click "Check for Updates" in Settings, and at most once a day **only if you agreed** to update notices. You can turn this off in Settings at any time.
 - There is no analytics, crash reporting, or usage tracking.
 - The repository contains no API keys, secrets, or credentials.
 

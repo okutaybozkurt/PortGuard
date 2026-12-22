@@ -13,7 +13,9 @@ public struct PortProcess: Identifiable, Hashable, Equatable {
     public let isKillable: Bool
 
     // Özellik 7: Docker container awareness
-    public let dockerContainerName: String?
+    public internal(set) var dockerContainerName: String?
+    /// Sürecin çalıştığı klasörden bulunan proje adı, ör. "my-shop/web".
+    public internal(set) var projectName: String?
 
     public init(
         pid: Int,
@@ -25,7 +27,8 @@ public struct PortProcess: Identifiable, Hashable, Equatable {
         uptimeSeconds: Double = 0,
         isDevProcess: Bool = true,
         isKillable: Bool = true,
-        dockerContainerName: String? = nil
+        dockerContainerName: String? = nil,
+        projectName: String? = nil
     ) {
         self.id = "\(pid)-\(port)"
         self.pid = pid
@@ -38,6 +41,16 @@ public struct PortProcess: Identifiable, Hashable, Equatable {
         self.isDevProcess = isDevProcess
         self.isKillable = isKillable
         self.dockerContainerName = dockerContainerName
+        self.projectName = projectName
+    }
+
+    /// "node · my-shop"; proje bilinmiyorsa yalnızca süreç adı.
+    public var displayName: String {
+        projectName.map { "\(processName) · \($0)" } ?? processName
+    }
+
+    public func matches(_ lowercasedQuery: String) -> Bool {
+        displayName.lowercased().contains(lowercasedQuery) || "\(port)".contains(lowercasedQuery) || "\(pid)".contains(lowercasedQuery)
     }
 
     public var formattedMemory: String {
@@ -68,7 +81,8 @@ public struct PortProcess: Identifiable, Hashable, Equatable {
     public var isOwnedByAnotherUser: Bool { user != NSUserName() }
 
     /// 1 günden uzun süredir açık — muhtemelen unutulmuş bir arka plan süreci.
+    /// Durdurulamayan servislerin (sistem MySQL'i, Docker) uzun süre açık kalması normaldir.
     public var isLongRunning: Bool {
-        uptimeSeconds >= 86_400
+        isKillable && uptimeSeconds >= 86_400
     }
 }

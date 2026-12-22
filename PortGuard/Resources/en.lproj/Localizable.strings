@@ -38,7 +38,6 @@
 "Geliştirici Servisleri" = "Developer Services";
 "Tüm Sistem Portları" = "All System Ports";
 "Toplam RAM Kullanımı" = "Total RAM Usage";
-"Aktif süreçlerin toplam bellek tüketimi" = "Total memory consumption of active processes";
 "En Yüksek Tüketim" = "Highest Consumption";
 "Süreç Yok" = "No Process";
 "Aktif Süreç Yok" = "No Active Processes";
@@ -54,8 +53,6 @@
 "Karanlık Tema (Dark)" = "Dark Theme";
 
 /* ── Search & Lists ── */
-"Port (3000), Süreç (node, python) veya PID..." = "Port (3000), Process (node, python) or PID...";
-"Port veya süreç adı ara..." = "Search port or process name...";
 "Süreç, IP veya port ara…" = "Search process, IP or port…";
 "Çalışan Dev Portu veya Eşleşen Süreç Bulunmadı" = "No Running Dev Port or Matching Process Found";
 "Aktif Dev Portu Bulunmadı" = "No Active Dev Ports Found";
@@ -134,9 +131,7 @@
 "Bu, birden fazla port/container'a hizmet eden paylaşılan bir sistem süreci — sonlandırılamaz." = "This is a shared system process serving multiple ports/containers — cannot be killed.";
 
 /* ── Feature 4: Conflict Predictor ── */
-"Port Meşgul" = "Port Occupied";
 "bu portu kullanıyor" = "is using this port";
-"Port Müsait ✓" = "Port Available ✓";
 "Bu port şu an herhangi bir süreç tarafından kullanılmıyor." = "This port is currently not in use by any process.";
 
 /* ── Feature 5: Project Scanner ── */
@@ -239,7 +234,6 @@
 "Hızlı Arama" = "Quick Search";
 "Hızlı arama kısayolu (⌥⌘P)" = "Quick search shortcut (⌥⌘P)";
 "Her yerden port veya süreç arayıp durdurmak için palet açar." = "Opens a palette to search and stop ports or processes from anywhere.";
-"Port, süreç adı veya PID ara…" = "Search port, process name or PID…";
 "boş ✓" = "is free ✓";
 
 /* ── Guard mascot / popover refresh ── */
@@ -270,3 +264,27 @@
 "Port durumu okunamadı" = "Port status could not be read";
 "Dolu (listede gizli)" = "In use (hidden from the list)";
 "Durumu bilinmiyor" = "Status unknown";
+
+/* ── 1.1.0 ── */
+"hazır" = "available";
+"Yeni güncelleme" = "New update";
+"Sürüm notu eklenmemiş." = "No release notes.";
+"Bu sürümü atla" = "Skip this version";
+"İndir" = "Download";
+"Yeni sürüm çıkınca haber verelim mi?" = "Let you know when a new version is out?";
+"Yeni sürüm çıkınca haber ver" = "Notify me about new versions";
+"Günde en fazla bir kez GitHub'a bakılır. Kullanım verisi gönderilmez." = "Checks GitHub at most once a day. No usage data is sent.";
+"Evet" = "Yes";
+"Hayır" = "No";
+"Zorla Kapat" = "Force Quit";
+"Zorla kapatırsan süreç işini tamamlayamaz; kaydedilmemiş veri kaybolabilir." = "Force quitting stops the process before it can finish; unsaved data may be lost.";
+"Girişte Başlat" = "Launch at Login";
+"Mac açılınca PortGuard menü çubuğunda hazır olur; pencere açılmaz." = "PortGuard waits in the menu bar when your Mac starts; no window opens.";
+"Sistem Ayarları'nda izin ver" = "Allow in System Settings";
+"Listedeki süreçler" = "Processes in the list";
+"Tüm süreçleri göster" = "Show all processes";
+"Durduruluyor…" = "Stopping…";
+"Port (3000), proje, süreç (node) veya PID ara…" = "Search port (3000), project, process (node) or PID…";
+"Port, proje veya süreç ara…" = "Search port, project or process…";
+"Port, proje, süreç veya PID ara…" = "Search port, project, process or PID…";
+"Bu portu kullanan süreç listede gizli" = "The process using this port is hidden from the list";

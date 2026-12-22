@@ -4,6 +4,27 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.0] - 2026-12-22
+
+### Added
+- **Project names:** Each process shows the project it runs in, for example `node · my-shop`, or `node · my-shop/web` in a monorepo. You can search by project name. Names come from the working folder path; no project files are read.
+- **AI coding sessions:** Claude Code, Codex and Gemini processes that hold a port are shown by default with their project, for example `claude · my-shop`.
+- **Force Quit:** If a process ignores the normal stop request, you can force it to quit after a separate confirmation. It is never the default button and automatic rules never use it.
+- **Update notice:** If you agree, PortGuard checks GitHub at most once a day and shows a small badge with the release notes when a new version is out.
+- **Launch at Login:** Off by default. PortGuard starts in the menu bar without opening a window.
+
+### Changed
+- **Cleaner interface:** The menu bar list puts the project name first and keeps each row on one line; CPU and RAM columns line up; stat cards share one height; the stop button turns red only when you point at it.
+- A progress indicator shows while a process is stopping.
+- Services you cannot stop, such as a system MySQL, are no longer flagged red for running a long time.
+
+### Fixed
+- Processes that set their own title, such as `nginx` and `php-fpm`, show a readable name.
+- The "Scan Project" button was missing its icon.
+- "Stop and Restart" now works in folders with non-ASCII names, such as `dükkan`.
+- "Show in Dock" is respected after relaunching the app.
+- Settings shows the real build number.
+
 ## [1.0.5] - 2026-12-22
 
 ### Fixed

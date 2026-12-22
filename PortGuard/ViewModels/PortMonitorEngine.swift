@@ -71,6 +71,8 @@ public final class PortMonitorEngine: ObservableObject {
     }
     @Published public var lastUpdated: Date = Date()
     /// Filtreden bağımsız, tüm dinlenen portlar. Henüz okunamadıysa nil.
+    /// Durdurma sonucu beklenen süreçler; satırda ilerleme göstergesi çıkar.
+    @Published public private(set) var stoppingPIDs: Set<Int> = []
     @Published public private(set) var occupiedPorts: [Int: PortOccupant]?
 
     // MARK: - Özellik 1: Network Activity (ESTABLISHED)
@@ -254,12 +256,9 @@ public final class PortMonitorEngine: ObservableObject {
         var result = activeProcesses
 
         if !searchText.trimmingCharacters(in: .whitespaces).isEmpty {
-            let query = searchText.lowercased()
+            let query = searchText.trimmingCharacters(in: .whitespaces).lowercased()
             result = result.filter { proc in
-                proc.processName.lowercased().contains(query) ||
-                "\(proc.port)".contains(query) ||
-                "\(proc.pid)".contains(query) ||
-                proc.user.lowercased().contains(query)
+                proc.matches(query) || proc.user.lowercased().contains(query)
             }
         }
 
@@ -428,6 +427,8 @@ public final class PortMonitorEngine: ObservableObject {
         public var changed: [PortProcess] = []
         /// Sinyal iletildi ama süreç bekleme süresinde kapanmadı.
         public var stillRunning: [PortProcess] = []
+        /// `stillRunning` süreçlerinin SIGTERM öncesi başlangıç zamanları; zorla kapatmada kimlik doğrular.
+        public var startTimes: [Int: UInt64] = [:]
         public var isSuccess: Bool { failed.isEmpty && changed.isEmpty && stillRunning.isEmpty }
     }
 
@@ -437,8 +438,11 @@ public final class PortMonitorEngine: ObservableObject {
         // Second guard beyond the UI hiding the kill button — a shared proxy process
         // (e.g. Docker Desktop's com.docker.backend) must never be killable from any code path.
         var seen = Set<Int>()
-        let targets = processes.filter { $0.isKillable && seen.insert($0.pid).inserted }
+        // Zaten durdurulmakta olan sürece ikinci istek gönderilmez.
+        let targets = processes.filter { $0.isKillable && !stoppingPIDs.contains($0.pid) && seen.insert($0.pid).inserted }
         let protected = processes.filter { !$0.isKillable }
+        let targetPIDs = Set(targets.map(\.pid))
+        stoppingPIDs.formUnion(targetPIDs)
 
         let service = processService
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
@@ -449,19 +453,45 @@ public final class PortMonitorEngine: ObservableObject {
                     if service.isRunning(pid: target.pid) { result.changed.append(target) }
                     continue
                 }
+                let startTime = service.startTime(pid: target.pid)
                 if service.killProcess(pid: target.pid) {
+                    pending.append(target)
+                    result.startTimes[target.pid] = startTime
+                } else if service.isRunning(pid: target.pid) {
+                    result.failed.append(target)
+                }
+            }
+            result.stillRunning = Self.waitForExit(pending, service: service, maxWait: maxWait)
+
+            DispatchQueue.main.async {
+                self?.stoppingPIDs.subtract(targetPIDs)
+                self?.refreshData()
+                completion(result)
+            }
+        }
+    }
+
+    /// SIGTERM'e rağmen kapanmayan süreçleri SIGKILL ile kapatır. Yalnızca kullanıcı ayrıca onayladığında çağrılmalı.
+    /// Kapanırken port bırakılmış olabileceğinden kimlik, portla değil başlangıç zamanıyla doğrulanır.
+    public func forceStop(_ stopped: StopResult, maxWait: TimeInterval = 2,
+                          completion: @escaping (StopResult) -> Void) {
+        let targets = stopped.stillRunning.filter(\.isKillable)
+        let service = processService
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            var result = StopResult()
+            var pending: [PortProcess] = []
+            for target in targets where service.isRunning(pid: target.pid) {
+                guard let expected = stopped.startTimes[target.pid], service.startTime(pid: target.pid) == expected else {
+                    result.changed.append(target)
+                    continue
+                }
+                if service.forceKillProcess(pid: target.pid) {
                     pending.append(target)
                 } else if service.isRunning(pid: target.pid) {
                     result.failed.append(target)
                 }
             }
-            let deadline = Date().addingTimeInterval(maxWait)
-            pending.removeAll { !service.isRunning(pid: $0.pid) }
-            while !pending.isEmpty && Date() < deadline {
-                Thread.sleep(forTimeInterval: 0.1)
-                pending.removeAll { !service.isRunning(pid: $0.pid) }
-            }
-            result.stillRunning = pending
+            result.stillRunning = Self.waitForExit(pending, service: service, maxWait: maxWait)
 
             DispatchQueue.main.async {
                 self?.refreshData()
@@ -470,30 +500,62 @@ public final class PortMonitorEngine: ObservableObject {
         }
     }
 
+    /// Süre dolana kadar bekler, hâlâ çalışanları döner. Ana thread'de çağrılmamalı.
+    private static func waitForExit(_ processes: [PortProcess], service: ProcessServiceProtocol,
+                                    maxWait: TimeInterval) -> [PortProcess] {
+        let deadline = Date().addingTimeInterval(maxWait)
+        var pending = processes.filter { service.isRunning(pid: $0.pid) }
+        while !pending.isEmpty && Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.1)
+            pending.removeAll { !service.isRunning(pid: $0.pid) }
+        }
+        return pending
+    }
+
     /// Durdurur; başarısız olursa kullanıcıya nedenini gösterir.
     public func killProcess(_ process: PortProcess) {
         stopAndReport([process], language: appLanguage)
     }
 
     private func stopAndReport(_ processes: [PortProcess], language: String) {
-        stopProcesses(processes) { result in
+        stopProcesses(processes) { [weak self] result in
             guard !result.isSuccess else { return }
-            func names(_ list: [PortProcess]) -> String {
-                list.map { "\($0.processName) (PID \($0.pid), :\($0.port))" }.joined(separator: "\n")
+            let canForce = !result.stillRunning.isEmpty
+            guard Self.showStopFailure(result, language: language, offerForce: canForce) else { return }
+            self?.forceStop(result) { forced in
+                if !forced.isSuccess { Self.showStopFailure(forced, language: language, offerForce: false) }
             }
-            var parts: [String] = []
-            if !result.failed.isEmpty {
-                parts.append("Durdurma isteği iletilemedi; bu süreç için yetkin olmayabilir:".localized(language: language) + "\n" + names(result.failed))
-            }
-            if !result.changed.isEmpty {
-                parts.append("Süreç onaydan sonra değişti; hiçbir şey durdurulmadı.".localized(language: language) + "\n" + names(result.changed))
-            }
-            if !result.stillRunning.isEmpty {
-                parts.append("Durdurma isteği gönderildi ama süreç hâlâ çalışıyor:".localized(language: language) + "\n" + names(result.stillRunning))
-            }
-            Self.showAlert(title: "Süreç durdurulamadı".localized(language: language),
-                           message: parts.joined(separator: "\n\n"), language: language, confirm: false)
         }
+    }
+
+    /// Kullanıcı "Zorla Kapat"ı seçtiyse true.
+    @discardableResult
+    private static func showStopFailure(_ result: StopResult, language: String, offerForce: Bool) -> Bool {
+        func section(_ key: String, _ list: [PortProcess]) -> String? {
+            guard !list.isEmpty else { return nil }
+            return key.localized(language: language) + "\n"
+                + list.map { "\($0.displayName) (PID \($0.pid), :\($0.port))" }.joined(separator: "\n")
+        }
+        var parts = [
+            section("Durdurma isteği iletilemedi; bu süreç için yetkin olmayabilir:", result.failed),
+            section("Süreç onaydan sonra değişti; hiçbir şey durdurulmadı.", result.changed),
+            section("Durdurma isteği gönderildi ama süreç hâlâ çalışıyor:", result.stillRunning)
+        ].compactMap { $0 }
+        if offerForce {
+            parts.append("Zorla kapatırsan süreç işini tamamlayamaz; kaydedilmemiş veri kaybolabilir.".localized(language: language))
+        }
+
+        let alert = NSAlert()
+        alert.messageText = "Süreç durdurulamadı".localized(language: language)
+        alert.informativeText = parts.joined(separator: "\n\n")
+        alert.alertStyle = .warning
+        // İlk düğme varsayılandır (Return): zorla kapatma asla varsayılan olmaz.
+        alert.addButton(withTitle: (offerForce ? "Vazgeç" : "Tamam").localized(language: language))
+        if offerForce {
+            alert.addButton(withTitle: "Zorla Kapat".localized(language: language)).hasDestructiveAction = true
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        return alert.runModal() == .alertSecondButtonReturn
     }
 
     // MARK: - Detail / Restart
@@ -560,7 +622,7 @@ public final class PortMonitorEngine: ObservableObject {
     /// birden fazla kullanıldığında ve MenuBarExtra içinde güvenilir çalışmıyor).
     public func requestKill(_ process: PortProcess, language: String, completion: (() -> Void)? = nil) {
         guard process.isKillable else { return }
-        let message = "\(process.processName) (PID: \(process.pid), Port: \(process.port)) \("Süreci Durdur".localized(language: language))?"
+        let message = "\(process.displayName) (PID: \(process.pid), Port: \(process.port)) \("Süreci Durdur".localized(language: language))?"
         guard Self.showAlert(title: "Süreci Durdur".localized(language: language), message: message,
                              language: language, confirm: true, confirmTitle: "Durdur") else { return }
         stopAndReport([process], language: language)
@@ -570,7 +632,7 @@ public final class PortMonitorEngine: ObservableObject {
     /// Seçili süreçler için toplu onay penceresi.
     public func requestKillSelected(_ ids: Set<String>, language: String, completion: (() -> Void)? = nil) {
         let selected = activeProcesses.filter { ids.contains($0.id) && $0.isKillable }
-        let names = selected.map { $0.processName }
+        let names = selected.map { $0.displayName }
         guard !names.isEmpty else { return }
         let message = "\("Seçili Süreçleri Durdur".localized(language: language)) (\(names.count))?\n\n\(Set(names).sorted().joined(separator: ", "))"
         guard Self.showAlert(title: "Seçili Süreçleri Durdur".localized(language: language), message: message,

@@ -17,7 +17,7 @@ public struct ProjectScanView: View {
             // Header
             HStack {
                 HStack(spacing: 8) {
-                    Image(systemName: "folder.badge.magnifyingglass")
+                    Image(systemName: "folder")
                         .font(.system(size: 16, weight: .bold))
                         .foregroundColor(.purple)
                     Text("Proje Port Tarayıcı".localized(language: lang))
